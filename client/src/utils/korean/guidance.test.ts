@@ -151,10 +151,10 @@ describe("double consonants as initials (Shift + base)", () => {
     expect(guide(target, 0, "", { shift: true })).toEqual({ keys: ["ㄷ"] });
   });
 
-  it("guides Shift+base when only the plain base was typed", () => {
+  it("asks to remove an unshifted base before retrying", () => {
     expect(guide(target, 0, "ㄷ")).toEqual({
-      keys: ["shift", "ㄷ"],
-      message: "Hold Shift and press ㄷ for ㄸ",
+      keys: ["backspace"],
+      message: "Backspace, then hold Shift and press ㄷ for ㄸ",
     });
   });
 
@@ -164,23 +164,16 @@ describe("double consonants as initials (Shift + base)", () => {
 });
 
 describe("double consonants in final position (ㅆ/ㄲ)", () => {
-  // NOTE: these encode the app's assumption that a final ㅆ is typed
-  // base+base (갓 + ㅅ → 갔). Whether a given OS IME composes this way
-  // varies — see isFinalConsonantPosition.
-  const target = "갔"; // ㄱ ㅏ ㅆ
+  const target = "갔";
 
-  it("prompts double-tap instead of Shift in final position", () => {
-    expect(guide(target, 2, "가")).toEqual({
-      keys: ["ㅅ"],
-      message: "Type ㅅ twice to make ㅆ",
-    });
+  it("guides the two-set shifted key for finals as well as initials", () => {
+    expect(guide(target, 2, "가").keys).toEqual(["shift"]);
+    expect(guide(target, 2, "가", { shift: true }).keys).toEqual(["ㅅ"]);
+    expect(guide("밖", 2, "바", { shift: true }).keys).toEqual(["ㄱ"]);
   });
 
-  it("prompts the second tap after the first", () => {
-    expect(guide(target, 2, "갓")).toEqual({
-      keys: ["ㅅ"],
-      message: "Type ㅅ again to complete ㅆ",
-    });
+  it("corrects the plain final before trying the shifted key", () => {
+    expect(guide(target, 2, "갓").keys).toEqual(["backspace"]);
   });
 
   it("accepts the composed syllable", () => {
@@ -205,10 +198,10 @@ describe("shift vowels (ㅒ/ㅖ)", () => {
     expect(guide("ㅒ", 0, "", { shift: true })).toEqual({ keys: ["ㅐ"] });
   });
 
-  it("guides Shift+base when the plain base was typed", () => {
+  it("asks to remove an unshifted base before retrying", () => {
     expect(guide("ㅖ", 0, "ㅔ")).toEqual({
-      keys: ["shift", "ㅔ"],
-      message: "Hold Shift and press ㅔ for ㅖ",
+      keys: ["backspace"],
+      message: "Backspace, then hold Shift and press ㅔ for ㅖ",
     });
   });
 });

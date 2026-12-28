@@ -1,51 +1,76 @@
 import { DBLesson, Lesson } from "@/types/lesson";
 import { createClient } from "@/utils/supabase/client";
+import { normalizeHangul } from "@/utils/korean/decomposition";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-async function authHeaders(): Promise<Record<string, string>> {
-  const supabase = createClient();
+async function authHeaders(userId: string) {
   const {
     data: { session },
-  } = await supabase.auth.getSession();
-  return session ? { Authorization: `Bearer ${session.access_token}` } : {};
+    error,
+  } = await createClient().auth.getSession();
+  if (error || !session || session.user.id !== userId)
+    throw new Error("Session changed");
+  return { Authorization: `Bearer ${session.access_token}` };
 }
 
 async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
-  const url = `${API_URL}${path}`;
-
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch(url, {
+    const response = await fetch(`${API_URL}${path}`, {
       ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...options?.headers,
-      },
+      cache: "no-store",
+      signal: controller.signal,
     });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`API Error (${response.status}): ${error}`);
-    }
-
-    return response.json();
-  } catch (error) {
-    console.error(`Failed to fetch ${path}:`, error);
-    throw error;
+    if (!response.ok)
+      throw new Error(`API request failed (${response.status})`);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
   }
 }
 
+function strings(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((s) => typeof s === "string");
+}
+
 function mapLesson(row: DBLesson): Lesson {
+  const content = row.content_json;
+  if (
+    typeof row.id !== "string" ||
+    !row.id.trim() ||
+    typeof row.title !== "string" ||
+    typeof content?.targetText !== "string" ||
+    !content.targetText.trim() ||
+    !["foundation", "syllables", "words", "sentences", "advanced"].includes(
+      row.phase,
+    )
+  ) {
+    throw new Error("Invalid lesson data");
+  }
   return {
     id: row.id,
     title: row.title,
-    description: row.description,
+    description: typeof row.description === "string" ? row.description : "",
     phase: row.phase as Lesson["phase"],
     unit: row.unit,
     lessonNumber: row.lesson_number,
     difficulty: row.difficulty as Lesson["difficulty"],
-    ...row.content_json,
+    targetText: normalizeHangul(content.targetText)
+      .trim()
+      .replace(/[^\S ]+/gu, " "),
+    instructions:
+      typeof content.instructions === "string" ? content.instructions : "",
+    focusKeys: strings(content.focusKeys) ? content.focusKeys : [],
+    reviewKeys: strings(content.reviewKeys) ? content.reviewKeys : undefined,
   };
+}
+
+interface Progress {
+  completed_lessons: string[];
+  average_wpm: number;
+  average_accuracy: number;
 }
 
 export const api = {
@@ -55,27 +80,48 @@ export const api = {
   },
 
   async getProgress(userId: string) {
-    return fetchJSON<{
-      completed_lessons: string[];
-      average_wpm: number;
-      average_accuracy: number;
-    }>(`/user/progress/${userId}`, { headers: await authHeaders() });
-  },
-
-  async submitAttempt(data: {
-    lesson_id: string;
-    start_time: number;
-    end_time: number;
-    total_keystrokes: number;
-    error_count: number;
-  }) {
-    return fetchJSON<{ status: string; data: Record<string, unknown> }>(
-      "/attempts",
+    const progress = await fetchJSON<Progress>(
+      `/user/progress/${encodeURIComponent(userId)}`,
       {
-        method: "POST",
-        headers: await authHeaders(),
-        body: JSON.stringify(data),
+        headers: await authHeaders(userId),
       },
     );
+    if (
+      !strings(progress.completed_lessons) ||
+      !Number.isFinite(progress.average_wpm) ||
+      !Number.isFinite(progress.average_accuracy)
+    )
+      throw new Error("Invalid progress");
+    return progress;
+  },
+
+  async submitAttempt(
+    userId: string,
+    data: {
+      lesson_id: string;
+      start_time: number;
+      end_time: number;
+      total_keystrokes: number;
+      error_count: number;
+    },
+  ) {
+    const result = await fetchJSON<{
+      status: string;
+      data: { verified: boolean };
+    }>("/attempts", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(await authHeaders(userId)),
+      },
+      body: JSON.stringify(data),
+    });
+    if (
+      result.status !== "success" ||
+      typeof result.data?.verified !== "boolean"
+    ) {
+      throw new Error("Invalid save confirmation");
+    }
+    return result;
   },
 };

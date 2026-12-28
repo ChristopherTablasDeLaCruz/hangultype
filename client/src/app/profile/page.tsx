@@ -8,45 +8,74 @@ import Link from "next/link";
 
 export default function ProfilePage() {
   const { user, loading: authLoading } = useAuth();
-  const [loading, setLoading] = useState(true);
-
-  const [completedCount, setCompletedCount] = useState(0);
-  const [totalLessonCount, setTotalLessonCount] = useState(0);
-  const [avgWpm, setAvgWpm] = useState(0);
-  const [avgAccuracy, setAvgAccuracy] = useState(0);
-
+  const userId = user?.id;
+  const [profile, setProfile] = useState<{
+    id: string;
+    stats?: {
+      completedCount: number;
+      totalLessonCount: number;
+      avgWpm: number;
+      avgAccuracy: number;
+    };
+  }>();
   const router = useRouter();
 
   useEffect(() => {
-    const initProfile = async () => {
-      try {
-        if (!user) {
-          router.push("/login");
-          return;
-        }
-
-        const [lessons, progress] = await Promise.all([
-          api.getLessons(),
-          api.getProgress(user.id),
-        ]);
-
-        setTotalLessonCount(lessons.length);
-        setCompletedCount(progress.completed_lessons?.length || 0);
-        setAvgWpm(Math.round(progress.average_wpm || 0));
-        setAvgAccuracy(Math.round(progress.average_accuracy || 0));
-      } catch (err) {
-        console.error("Failed to load profile data", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (!authLoading) {
-      initProfile();
+    if (authLoading) return;
+    if (!userId) {
+      router.replace("/login");
+      return;
     }
-  }, [user, authLoading, router]);
+    let active = true;
+    Promise.all([api.getLessons(), api.getProgress(userId)]).then(
+      ([lessons, progress]) => {
+        if (!active) return;
+        const completed = new Set(progress.completed_lessons);
+        setProfile({
+          id: userId,
+          stats: {
+            completedCount: lessons.filter((lesson) => completed.has(lesson.id))
+              .length,
+            totalLessonCount: lessons.length,
+            avgWpm: Math.round(progress.average_wpm),
+            avgAccuracy: Math.round(progress.average_accuracy),
+          },
+        });
+      },
+      () => {
+        if (active) setProfile({ id: userId });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [userId, authLoading, router]);
 
-  if (authLoading || loading) return null;
+  if (authLoading || !userId || profile?.id !== userId) {
+    return (
+      <p role="status" className="p-8">
+        Loading profile…
+      </p>
+    );
+  }
+  if (!profile.stats) {
+    return (
+      <main className="p-8">
+        <p role="alert">Couldn’t load your stats.</p>
+        <button
+          className="my-4 text-cyan-300"
+          onClick={() => window.location.reload()}
+        >
+          Retry
+        </button>
+        <Link className="ml-6" href="/lessons">
+          Back to lessons
+        </Link>
+      </main>
+    );
+  }
+  const { completedCount, totalLessonCount, avgWpm, avgAccuracy } =
+    profile.stats;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-cyan-500/30 relative overflow-hidden">

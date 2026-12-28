@@ -1,6 +1,4 @@
 import {
-  CONSONANTS,
-  VOWELS,
   complexVowelSequences,
   compoundFinalSequences,
   doubleConsonantMappings,
@@ -13,26 +11,6 @@ export interface SmartGuidance {
   message?: string;
   /** The current jamo slot is corrupted and must be cleared before retyping. */
   lockCurrentIndex?: boolean;
-}
-
-// ㅆ and ㄲ have different input methods: Initial = Shift+base, Final = base+base
-function isFinalConsonantPosition(targetJamo: string[], index: number): boolean {
-  const current = targetJamo[index];
-  if (!CONSONANTS.includes(current)) return false;
-
-  const next = targetJamo[index + 1];
-
-  if (next && VOWELS.includes(next)) {
-    return false;
-  }
-
-  if (index < 2) return false;
-  const prev1 = targetJamo[index - 1];
-  if (VOWELS.includes(prev1)) {
-    return true;
-  }
-
-  return false;
 }
 
 /**
@@ -70,7 +48,11 @@ function getSequenceGuidance(
   // Extra jamo would corrupt the IME composition
   const expectedJamoCount = currentPos + 1;
   if (typedJamo.length > expectedJamoCount) {
-    return { keys: ["backspace"], message: restartMessage, lockCurrentIndex: true };
+    return {
+      keys: ["backspace"],
+      message: restartMessage,
+      lockCurrentIndex: true,
+    };
   }
 
   if (typedAtPos === first) {
@@ -106,8 +88,10 @@ export function getSmartGuidance(
     if (typedChar === undefined) continue;
     if (typedChar !== earlierTarget) {
       const isPartialMatch =
-        (complexVowelSequences[earlierTarget] && complexVowelSequences[earlierTarget][0] === typedChar) ||
-        (compoundFinalSequences[earlierTarget] && compoundFinalSequences[earlierTarget][0] === typedChar);
+        (complexVowelSequences[earlierTarget] &&
+          complexVowelSequences[earlierTarget][0] === typedChar) ||
+        (compoundFinalSequences[earlierTarget] &&
+          compoundFinalSequences[earlierTarget][0] === typedChar);
 
       if (!isPartialMatch) {
         return {
@@ -131,96 +115,22 @@ export function getSmartGuidance(
   }
 
   const typedAtPos = typedJamo[currentPos];
-  const typedNextAtPos = typedJamo[currentPos + 1];
-
-  if (doubleConsonantMappings[targetChar]) {
-    const base = doubleConsonantMappings[targetChar];
-    const isFinal = isFinalConsonantPosition(targetJamo, idx);
-
-    if ((targetChar === "ㅆ" || targetChar === "ㄲ") && isFinal) {
-      if (typedAtPos === undefined) {
-        return {
-          keys: [base],
-          message: `Type ${base} twice to make ${targetChar}`,
-        };
-      }
-      if (typedAtPos === targetChar) return { keys: [] };
-      if (typedAtPos === base) {
-        if (typedNextAtPos === undefined) {
-          return {
-            keys: [base],
-            message: `Type ${base} again to complete ${targetChar}`,
-          };
-        } else if (typedNextAtPos === base) {
-          return { keys: [] };
-        } else {
-          return {
-            keys: ["backspace"],
-            message: `Backspace and type ${base} twice for ${targetChar}`,
-          };
-        }
-      }
-      return {
-        keys: ["backspace"],
-        message: `Backspace and type ${base} twice for ${targetChar}`,
-      };
-    } else {
-      if (typedAtPos === undefined) {
-        return shiftPressed
-          ? { keys: [base] }
-          : {
-              keys: ["shift"],
-              message: `Hold Shift, then press ${base} for ${targetChar}`,
-            };
-      }
-      if (typedAtPos === targetChar) return { keys: [] };
-      if (typedAtPos === base) {
-        if (typedNextAtPos && typedNextAtPos !== base) {
-          return {
-            keys: ["backspace"],
-            message: `Backspace and try again for ${targetChar}`,
-          };
-        }
-        return {
-          keys: ["shift", base],
-          message: `Hold Shift and press ${base} for ${targetChar}`,
-        };
-      }
-      return {
-        keys: ["backspace"],
-        message: `Backspace and try again for ${targetChar}`,
-      };
-    }
-  }
-
-  if (shiftVowelMappings[targetChar]) {
-    const base = shiftVowelMappings[targetChar];
-
-    if (typedAtPos === undefined) {
-      return shiftPressed
-        ? { keys: [base] }
-        : {
-            keys: ["shift"],
-            message: `Hold Shift, then press ${base} for ${targetChar}`,
-          };
-    }
+  const base =
+    doubleConsonantMappings[targetChar] ?? shiftVowelMappings[targetChar];
+  if (base) {
     if (typedAtPos === targetChar) return { keys: [] };
-    if (typedAtPos === base) {
-      if (typedNextAtPos && typedNextAtPos !== base) {
-        return {
-          keys: ["backspace"],
-          message: `Backspace and try again for ${targetChar}`,
-        };
-      }
+    if (typedAtPos !== undefined) {
       return {
-        keys: ["shift", base],
-        message: `Hold Shift and press ${base} for ${targetChar}`,
+        keys: ["backspace"],
+        message: `Backspace, then hold Shift and press ${base} for ${targetChar}`,
       };
     }
-    return {
-      keys: ["backspace"],
-      message: `Backspace and try again for ${targetChar}`,
-    };
+    return shiftPressed
+      ? { keys: [base] }
+      : {
+          keys: ["shift"],
+          message: `Hold Shift, then press ${base} for ${targetChar}`,
+        };
   }
 
   if (typedAtPos === undefined) {

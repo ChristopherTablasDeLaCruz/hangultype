@@ -20,7 +20,7 @@ export function breakDownSyllable(char: string): string[] {
 export function textToJamoSequence(text: string): string[] {
   const jamo: string[] = [];
 
-  for (const char of text) {
+  for (const char of normalizeHangul(text)) {
     if (char === " ") {
       jamo.push(" ");
     } else {
@@ -29,4 +29,14 @@ export function textToJamoSequence(text: string): string[] {
   }
 
   return jamo;
+}
+
+// NFC joins conjoining jamo without collapsing standalone compatibility drills.
+export function normalizeHangul(text: string): string {
+  return text.normalize("NFC").replace(/[ᄀ-하-ᅵᆨ-ᇂ]/gu, (char) => {
+    const code = char.charCodeAt(0);
+    if (code >= 0x11a8) return FINALS[code - 0x11a7];
+    if (code >= 0x1161) return VOWELS[code - 0x1161];
+    return CONSONANTS[code - 0x1100];
+  });
 }

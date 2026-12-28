@@ -1,200 +1,117 @@
-import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
+import { qwertyToKorean, KEY_FLASH_MS } from "@/utils/korean/mappings";
 import {
-  qwertyToKorean,
-  complexVowelSequences,
-  compoundFinalSequences,
-  KEY_FLASH_MS,
-} from "@/utils/korean/mappings";
-import { textToJamoSequence } from "@/utils/korean/decomposition";
-import { getSmartGuidance } from "@/utils/korean/guidance";
+  describeLine,
+  lineGuidance,
+  newRun,
+  updateRun,
+} from "@/utils/typing/practice";
 
-export function useKoreanTyping(
-  currentLine: string,
-  currentLineJamo: string[],
-) {
-  const [currentLineTyped, setCurrentLineTyped] = useState("");
-  const [jamoIndex, setJamoIndex] = useState(0);
-
-  const [lockedMedialIndices, setLockedMedialIndices] = useState<Set<number>>(
-    new Set(),
-  );
-
+export function useKoreanTyping(lines: ReturnType<typeof describeLine>[]) {
+  const [index, setIndex] = useState(0);
+  const target = lines[index];
+  const [run, setRun] = useState(() => newRun(target));
   const [activeKeys, setActiveKeys] = useState<string[]>([]);
   const [shiftPressed, setShiftPressed] = useState(false);
-  const flashTimeouts = useRef<Record<string, number>>({});
+  const flashTimeouts = useRef(new Map<string, number>());
 
-  // Prevents IME corruption
-  const lockIndex = useCallback((i: number) => {
-    setLockedMedialIndices((prev) => {
-      if (prev.has(i)) return prev;
-      const next = new Set(prev);
-      next.add(i);
-      return next;
-    });
-  }, []);
-
-  const unlockIndex = useCallback((i: number) => {
-    setLockedMedialIndices((prev) => {
-      if (!prev.has(i)) return prev;
-      const next = new Set(prev);
-      next.delete(i);
-      return next;
-    });
-  }, []);
-
-  const flashKey = (jamo: string) => {
-    setActiveKeys((prev) => (prev.includes(jamo) ? prev : [...prev, jamo]));
-
-    if (flashTimeouts.current[jamo]) clearTimeout(flashTimeouts.current[jamo]);
-
-    flashTimeouts.current[jamo] = window.setTimeout(() => {
-      setActiveKeys((prev) => prev.filter((k) => k !== jamo));
-      delete flashTimeouts.current[jamo];
-    }, KEY_FLASH_MS);
-  };
-
-  const smartGuidance = useMemo(() => {
-    return getSmartGuidance(
-      currentLineJamo,
-      jamoIndex,
-      currentLineTyped,
-      shiftPressed,
-      lockedMedialIndices,
-    );
-  }, [
-    currentLineJamo,
-    jamoIndex,
-    currentLineTyped,
-    shiftPressed,
-    lockedMedialIndices,
-  ]);
-
-  // Apply locks outside of render: getSmartGuidance is pure and only reports
-  // that the current slot needs locking.
   useEffect(() => {
-    if (smartGuidance.lockCurrentIndex) {
-      lockIndex(jamoIndex);
-    }
-  }, [smartGuidance.lockCurrentIndex, jamoIndex, lockIndex]);
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Shift") {
-      setShiftPressed(true);
-      return;
-    }
-
-    if (e.key === "Backspace") return;
-
-    if (e.code === "Space") {
-      flashKey(" ");
-      return;
-    }
-
-    const koreanKey = qwertyToKorean[e.code];
-    if (koreanKey) {
-      flashKey(koreanKey);
-    }
-  };
-
-  const handleKeyUp = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Shift") setShiftPressed(false);
-  };
-
-  /**
-   * Main input handler - processes every keystroke.
-   *
-   * The Korean IME outputs composed characters,
-   * but we need to track individual jamo positions. This handler:
-   *
-   * 1. Updates the typed text state
-   * 2. Detects backspace vs forward progress
-   * 3. Manages locking for multi-stroke characters
-   * 4. Advances the cursor only on exact matches
-   * 5. Handles partial completion states
-   *
-   * The complexity comes from Korean IME behavior - it can modify previous
-   * characters as you type (e.g., ㅎ → 하 → 한 with three keystrokes).
-   */
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (currentLineTyped === currentLine) return;
-
-    const newText = e.target.value;
-    const wasBackspace = newText.length < currentLineTyped.length;
-
-    setCurrentLineTyped(newText);
-
-    const targetAtIdx = currentLineJamo[jamoIndex];
-    const vowelSeq = complexVowelSequences[targetAtIdx];
-    const finalSeq = compoundFinalSequences[targetAtIdx];
-    const seq = vowelSeq || finalSeq;
-    const firstPart = seq?.[0];
-
-    if (wasBackspace) {
-      if (seq && textToJamoSequence(newText)[jamoIndex] === firstPart) {
-        lockIndex(jamoIndex);
-      }
-
-      if (!textToJamoSequence(newText)[jamoIndex]) {
-        unlockIndex(jamoIndex);
-      }
-    } else {
-      if (seq && textToJamoSequence(newText)[jamoIndex] === targetAtIdx) {
-        unlockIndex(jamoIndex);
-      }
-    }
-
-    if (wasBackspace) {
-      let newJamoIndex = 0;
-      const newTextJamo = textToJamoSequence(newText);
-
-      for (
-        let i = 0;
-        i < Math.min(newTextJamo.length, currentLineJamo.length);
-        i++
-      ) {
-        if (newTextJamo[i] === currentLineJamo[i]) {
-          newJamoIndex = i + 1;
-        } else {
-          break;
-        }
-      }
-
-      setJamoIndex(newJamoIndex);
-    } else {
-      const newTextJamo = textToJamoSequence(newText);
-
-      if (
-        jamoIndex < currentLineJamo.length &&
-        jamoIndex < newTextJamo.length
-      ) {
-        const targetAtCurrentPos = currentLineJamo[jamoIndex];
-        const actualAtCurrentPos = newTextJamo[jamoIndex];
-
-        if (actualAtCurrentPos === targetAtCurrentPos) {
-          unlockIndex(jamoIndex);
-          setJamoIndex((prev) => Math.min(prev + 1, currentLineJamo.length));
-        }
-      }
-    }
-  };
-
-  const resetTyping = useCallback(() => {
-    setCurrentLineTyped("");
-    setJamoIndex(0);
-    setActiveKeys([]);
-    setLockedMedialIndices(new Set());
+    const timers = flashTimeouts.current;
+    return () => timers.forEach((timer) => clearTimeout(timer));
   }, []);
+
+  useEffect(() => {
+    const next = lines[index + 1];
+    if (!run.end || !next) return;
+    const timer = setTimeout(() => {
+      setRun((prev) => ({
+        ...newRun(next),
+        total: prev.total,
+        errors: prev.errors,
+        misses: prev.misses,
+        pasted: prev.pasted,
+        start: prev.start,
+      }));
+      setIndex(index + 1);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [run.end, index, lines]);
+
+  const guidance = useMemo(
+    () => lineGuidance(target, run.line, shiftPressed, run.locked),
+    [target, run.line, shiftPressed, run.locked],
+  );
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Shift") setShiftPressed(true);
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const key =
+      e.code === "Space"
+        ? " "
+        : e.key === "Backspace"
+          ? "backspace"
+          : qwertyToKorean[e.code];
+    if (!key) return;
+    setActiveKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
+    const timers = flashTimeouts.current;
+    clearTimeout(timers.get(key));
+    timers.set(
+      key,
+      window.setTimeout(() => {
+        setActiveKeys((prev) => prev.filter((k) => k !== key));
+        timers.delete(key);
+      }, KEY_FLASH_MS),
+    );
+  }
+
+  function change(value: string, inputType: string, composing?: boolean) {
+    const now = Date.now();
+    setRun((prev) =>
+      updateRun(
+        prev,
+        target,
+        value,
+        composing ?? prev.composing,
+        inputType,
+        now,
+      ),
+    );
+  }
 
   return {
-    currentLineTyped,
-    jamoIndex,
+    index,
+    run,
+    guidance,
     activeKeys,
     shiftPressed,
-    nextExpectedKey: smartGuidance.keys,
-    guidanceMessage: smartGuidance.message,
-    handleKeyDown,
-    handleKeyUp,
-    handleInputChange,
-    resetTyping,
+    finished: !!run.end && index === lines.length - 1,
+    finishLine: (input: HTMLInputElement) => {
+      input.blur();
+      // Some keyboards omit compositionend on blur. An explicit finish
+      // still checks the final DOM value, including any cancellation.
+      change(input.value, "compositionend", false);
+    },
+    dismissWarning: () => setRun((prev) => ({ ...prev, warning: false })),
+    inputProps: {
+      value: run.value,
+      readOnly: !!run.end,
+      onKeyDown: handleKeyDown,
+      onKeyUp: (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "Shift") setShiftPressed(false);
+      },
+      onBlur: () => setShiftPressed(false),
+      onCompositionStart: () =>
+        setRun((prev) => ({ ...prev, composing: true })),
+      onCompositionEnd: (e: React.CompositionEvent<HTMLInputElement>) =>
+        change(e.currentTarget.value, "compositionend", false),
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        const event = e.nativeEvent as InputEvent;
+        change(
+          e.currentTarget.value,
+          event.inputType ?? "",
+          event.isComposing || undefined,
+        );
+      },
+    },
   };
 }

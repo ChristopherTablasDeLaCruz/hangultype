@@ -1,9 +1,9 @@
 import logging
 import os
-from statistics import mean
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Path
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import ValidationError
 from supabase import Client
 
 from .dependencies import get_supabase
@@ -13,7 +13,10 @@ logger = logging.getLogger("hangultype")
 
 app = FastAPI(title="HangulType API")
 
-origins = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+origins = [
+    origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -24,13 +27,15 @@ app.add_middleware(
 
 
 def get_current_user_id(
-    authorization: str = Header(...),
+    authorization: str | None = Header(None),
     db: Client = Depends(get_supabase),
 ) -> str:
     """Validate the Supabase JWT from the Authorization header and return the user id."""
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing bearer token")
-    token = authorization.removeprefix("Bearer ")
+    parts = (authorization or "").split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        raise HTTPException(status_code=401, detail="Missing bearer token",
+                            headers={"WWW-Authenticate": "Bearer"})
+    token = parts[1]
 
     try:
         response = db.auth.get_user(token)
@@ -56,37 +61,48 @@ def get_user_progress(
     if user_id != current_user_id:
         raise HTTPException(status_code=403, detail="You can only view your own progress")
 
+    # Supabase can cap each response. Page in a stable order and aggregate
+    # incrementally, keeping only the distinct lesson IDs in memory.
+    completed = set()
+    wpm_sum = acc_sum = 0
+    wpm_count = acc_count = 0
+    offset = 0
+    total = None
     try:
-        # Only verified attempts count toward progress and averages
-        response = db.table("attempts") \
-            .select("lesson_id, wpm, accuracy") \
-            .eq("user_id", user_id) \
-            .eq("verified", True) \
-            .execute()
+        while total is None or offset < total:
+            response = (
+                db.table("attempts")
+                .select("lesson_id, wpm, accuracy", count="exact" if total is None else None)
+                .eq("user_id", user_id)
+                .eq("verified", True)
+                .order("created_at")
+                .order("id")
+                .range(offset, offset + 999)
+                .execute()
+            )
+            if total is None:
+                total = response.count
+                if total is None:
+                    raise ValueError("Missing attempt count")
+            if not response.data and offset < total:
+                raise ValueError("Incomplete attempt history")
+            for item in response.data:
+                completed.add(item["lesson_id"])
+                if item.get("wpm") is not None:
+                    wpm_sum += item["wpm"]
+                    wpm_count += 1
+                if item.get("accuracy") is not None:
+                    acc_sum += item["accuracy"]
+                    acc_count += 1
+            offset += len(response.data)
     except Exception:
-        logger.exception("Failed to fetch progress for user %s", user_id)
+        logger.exception("Failed to fetch progress")
         raise HTTPException(status_code=500, detail="Failed to fetch progress")
 
-    data = response.data
-
-    # New user with 0 attempts
-    if not data:
-        return {
-            "completed_lessons": [],
-            "average_wpm": 0,
-            "average_accuracy": 0,
-        }
-
-    completed_ids = list({item["lesson_id"] for item in data})
-
-    # Filter out None values just in case data integrity is off
-    wpm_values = [item["wpm"] for item in data if item.get("wpm") is not None]
-    acc_values = [item["accuracy"] for item in data if item.get("accuracy") is not None]
-
     return {
-        "completed_lessons": completed_ids,
-        "average_wpm": round(mean(wpm_values), 1) if wpm_values else 0,
-        "average_accuracy": round(mean(acc_values), 1) if acc_values else 0,
+        "completed_lessons": sorted(completed),
+        "average_wpm": round(wpm_sum / wpm_count, 1) if wpm_count else 0,
+        "average_accuracy": round(acc_sum / acc_count, 1) if acc_count else 0,
     }
 
 
@@ -95,7 +111,15 @@ def get_lessons(db: Client = Depends(get_supabase)):
     """Fetch all lessons from Supabase, sorted by their order."""
     try:
         response = db.table("lessons").select("*").order("order_index").execute()
-        return response.data
+        lessons = []
+        for row in response.data:
+            try:
+                lessons.append(LessonResponse.model_validate(row))
+            except ValidationError:
+                logger.warning("Omitting an invalid curriculum entry")
+        if response.data and not lessons:
+            raise ValueError("No valid curriculum entries")
+        return lessons
     except Exception:
         logger.exception("Failed to fetch lessons")
         raise HTTPException(status_code=500, detail="Failed to fetch lessons")
@@ -119,6 +143,8 @@ def record_attempt(
 
     try:
         response = db.table("attempts").insert(data).execute()
+        if not response.data:
+            raise ValueError("Missing inserted attempt")
     except Exception:
         logger.exception("Failed to save attempt for user %s", user_id)
         raise HTTPException(status_code=500, detail="Failed to save attempt")

@@ -35,7 +35,10 @@ export default function Home() {
 
   return (
     <main className="relative min-h-screen flex flex-col items-center justify-center bg-slate-950 overflow-hidden">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-20 z-0">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 overflow-hidden pointer-events-none opacity-20 z-0"
+      >
         {rainDrops.map((_, index) => (
           <div
             key={index}
@@ -59,7 +62,7 @@ export default function Home() {
             <span className="inline-block w-1.5 h-3 ml-1 bg-cyan-500 animate-pulse" />
           </div>
 
-          <h1 className="text-6xl md:text-8xl font-bold text-white tracking-tighter">
+          <h1 className="text-[10vw] sm:text-6xl md:text-8xl font-bold text-white tracking-tighter">
             HANGUL<span className="text-cyan-400">_TYPE</span>
           </h1>
 
@@ -87,7 +90,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="absolute bottom-12 flex gap-12 text-[10px] font-mono text-slate-700 uppercase tracking-widest">
+      <div className="absolute bottom-6 max-sm:hidden flex gap-12 text-[10px] font-mono text-slate-700 uppercase tracking-widest">
         <div>
           Status: <span className="text-emerald-500">Stable</span>
         </div>

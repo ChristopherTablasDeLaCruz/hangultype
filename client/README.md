@@ -26,6 +26,9 @@ An interactive web app that helps people learn to type in Korean! Built with Rea
 2. **Follow the guidance** - Colored character boxes show your progress, keyboard highlights next keys
 3. **Get real-time help** - See hints like "Hold Shift, then press ㅂ for ㅃ" for complex characters
 4. **Track your improvement** - Watch your WPM and accuracy improve as you practice!
+5. **Review mistakes** - Select Start review after a lesson to repeat the characters you missed most often. Retry lesson always restarts the original exercise.
+
+See the [practice scoring and test guide](../README.md#how-practice-is-scored) for how composition, corrections and saving work.
 
 ### Recommended Learning Path:
 
@@ -47,12 +50,13 @@ For example, the character `한` is made from three pieces: `ㅎ` + `ㅏ` + `ㄴ
 **Performance Tracking** - Live WPM calculation and accuracy monitoring  
 ⌨**Visual Keyboard** - Interactive Korean keyboard with real-time highlighting  
 **Mobile Optimized** - Responsive design that works seamlessly on phones and tablets  
-**Progress Persistence** - Automatically saves your lesson progress locally  
+**Progress Persistence** - Signed-in lesson scores sync to the server. Guest sessions and personal review drills are temporary.
+
 **Structured Learning** - Progressive lessons from basic vowels to complex character combinations
 
 ## Technologies Used
 
-- **React 18** - For the interactive user interface
+- **React 19** - For the interactive user interface
 - **Next.js** - React framework with file-based routing
 - **TypeScript** - For type safety and better developer experience
 - **Tailwind CSS** - For responsive styling and design
@@ -106,7 +110,8 @@ I organized the code using modern React patterns to keep everything maintainable
 │   ├── guidance.ts        # Smart typing assistance
 │   └── mappings.ts        # QWERTY ↔ Korean key mappings
 └── typing/                 # General typing utilities
-    ├── accuracy.ts        # Word-level accuracy calculations
+    ├── practice.ts        # Input comparison, scoring and review
+    ├── accuracy.ts        # WPM and stroke accuracy
     └── textSplitting.ts   # Lesson text segmentation
 ```
 
@@ -148,7 +153,6 @@ Building this project taught me a lot about several complex technical areas:
 
 ### Longer-term Vision:
 
-- **User accounts** with cloud progress synchronization
 - **Typing games and challenges** to make practice more engaging
 
 ---

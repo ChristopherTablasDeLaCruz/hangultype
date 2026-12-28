@@ -17,47 +17,71 @@ export default function LessonsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
+  const [progress, setProgress] = useState<{
+    id: string;
+    completed?: string[];
+  }>();
+  const userId = user?.id;
+  const [signOutFailed, setSignOutFailed] = useState(false);
 
   useEffect(() => {
-    async function initData() {
-      try {
-        setIsLoading(true);
-
-        setLessons(await api.getLessons());
-
-        if (user) {
-          try {
-            const progress = await api.getProgress(user.id);
-            setCompletedLessons(progress.completed_lessons);
-          } catch (err) {
-            // Progress is non-critical; lessons still render without it
-            console.error("Could not fetch progress", err);
-          }
-        }
-      } catch (err) {
-        console.error(err);
-        setError("Could not load data.");
-      } finally {
+    let active = true;
+    api.getLessons().then(
+      (rows) => {
+        if (!active) return;
+        setLessons(rows);
+        if (!rows.length) setError("No lessons are available yet.");
         setIsLoading(false);
-      }
-    }
+      },
+      () => {
+        if (!active) return;
+        setError("Could not load lessons.");
+        setIsLoading(false);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
-    if (!authLoading) {
-      initData();
+  useEffect(() => {
+    let active = true;
+    if (userId) {
+      api.getProgress(userId).then(
+        (data) => {
+          if (active)
+            setProgress({ id: userId, completed: data.completed_lessons });
+        },
+        () => {
+          if (active) setProgress({ id: userId });
+        },
+      );
+    } else {
+      setProgress(undefined);
     }
-  }, [user, authLoading]);
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setSignOutFailed(true);
+      return;
+    }
     router.push("/login");
     router.refresh();
   };
 
-  const isLessonCompleted = (lesson: Lesson) =>
-    completedLessons.includes(lesson.id);
-  const progressPercentage =
-    lessons.length > 0 ? (completedLessons.length / lessons.length) * 100 : 0;
+  const result = progress?.id === userId ? progress : undefined;
+  const completedIds = new Set(result?.completed);
+  const completedCount = lessons.filter((lesson) =>
+    completedIds.has(lesson.id),
+  ).length;
+  const progressPercentage = lessons.length
+    ? (completedCount * 100) / lessons.length
+    : 0;
 
   const getDifficultyBadge = (difficulty: number) => {
     const labels: Record<number, string> = {
@@ -137,8 +161,16 @@ export default function LessonsPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950">
         <div className="p-8 rounded-xl border border-red-500/30 text-red-400 bg-red-950/10 backdrop-blur-md">
-          <h2 className="text-lg font-bold mb-2">Connection Error</h2>
-          <p>{error}</p>
+          <p role="alert">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 text-cyan-300"
+          >
+            Retry
+          </button>
+          <Link href="/" className="ml-6">
+            Home
+          </Link>
         </div>
       </div>
     );
@@ -156,8 +188,7 @@ export default function LessonsPage() {
                 </h3>
                 <p className="text-slate-400 text-xs">
                   You can practice freely, but progress won&apos;t be saved.
-                  Sign in
-                  to track your stats and completed lessons!
+                  Sign in to track your stats and completed lessons!
                 </p>
               </div>
               <Link
@@ -197,41 +228,45 @@ export default function LessonsPage() {
                   Log Out
                 </button>
               </>
-            ) : (
-              <Link
-                href="/login"
-                className="px-5 py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 font-mono text-xs font-bold uppercase tracking-wider hover:bg-cyan-500/30 hover:border-cyan-500/50 transition-all shadow-sm"
-              >
-                Sign In
-              </Link>
-            )}
+            ) : null}
           </div>
         </div>
 
-        <section className="rounded-2xl p-8 mb-16 relative overflow-hidden border border-white/5 bg-slate-900/50 backdrop-blur-sm shadow-xl">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 blur-[100px] rounded-full pointer-events-none" />
+        {signOutFailed && (
+          <p role="alert">Sign out failed. Please try again.</p>
+        )}
+        {user && !result?.completed ? (
+          <p className="mb-8 text-slate-300" role="status">
+            {result
+              ? "Couldn’t load progress. You can still practice."
+              : "Loading progress…"}
+          </p>
+        ) : (
+          <section className="rounded-2xl p-4 sm:p-8 mb-10 relative overflow-hidden border border-white/5 bg-slate-900/50 backdrop-blur-sm shadow-xl">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 blur-[100px] rounded-full pointer-events-none" />
 
-          <div className="flex justify-between items-end mb-4 relative z-10">
-            <div>
-              <h2 className="text-xl font-bold text-slate-100 mb-1">
-                Overall Progress
-              </h2>
-              <p className="text-slate-400 text-sm font-mono">
-                {completedLessons.length} / {lessons.length} MODULES_COMPLETE
-              </p>
+            <div className="flex justify-between items-end mb-4 relative z-10">
+              <div>
+                <h2 className="text-xl font-bold text-slate-100 mb-1">
+                  Overall Progress
+                </h2>
+                <p className="text-slate-400 text-sm font-mono">
+                  {completedCount} / {lessons.length} lessons complete
+                </p>
+              </div>
+              <span className="text-3xl font-mono font-bold text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)]">
+                {Math.round(progressPercentage)}%
+              </span>
             </div>
-            <span className="text-3xl font-mono font-bold text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)]">
-              {Math.round(progressPercentage)}%
-            </span>
-          </div>
 
-          <div className="w-full bg-slate-800 rounded-full h-2 relative z-10 overflow-hidden">
-            <div
-              className="bg-emerald-400 h-full rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(52,211,153,0.6)]"
-              style={{ width: `${progressPercentage}%` }}
-            />
-          </div>
-        </section>
+            <div className="w-full bg-slate-800 rounded-full h-2 relative z-10 overflow-hidden">
+              <div
+                className="bg-emerald-400 h-full rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(52,211,153,0.6)]"
+                style={{ width: `${progressPercentage}%` }}
+              />
+            </div>
+          </section>
+        )}
 
         <div className="space-y-20">
           {phaseConfig.map((phase) => {
@@ -257,13 +292,16 @@ export default function LessonsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {groupLessons.map((lesson) => {
-                    const completed = isLessonCompleted(lesson);
+                    const completed = completedIds.has(lesson.id);
                     const badge = getDifficultyBadge(lesson.difficulty);
 
                     return (
                       <Link
                         key={lesson.id}
-                        href={`/practice?lesson=${lesson.id}`}
+                        href={{
+                          pathname: "/practice",
+                          query: { lesson: lesson.id },
+                        }}
                         className={`
                           group relative p-6 rounded-xl border transition-all duration-300
                           ${

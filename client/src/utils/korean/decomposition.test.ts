@@ -1,7 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { breakDownSyllable, textToJamoSequence } from "./decomposition";
+import {
+  breakDownSyllable,
+  normalizeHangul,
+  textToJamoSequence,
+} from "./decomposition";
 
 describe("breakDownSyllable", () => {
+  it("agrees with Unicode NFD for every modern Hangul syllable", () => {
+    for (let code = 0xac00; code <= 0xd7a3; code++) {
+      const char = String.fromCharCode(code);
+      const reference = Array.from(char.normalize("NFD"), normalizeHangul);
+      expect(breakDownSyllable(char), char).toEqual(reference);
+    }
+  });
+
   it("splits a CV syllable into initial + vowel", () => {
     expect(breakDownSyllable("가")).toEqual(["ㄱ", "ㅏ"]);
   });
@@ -59,7 +71,9 @@ describe("textToJamoSequence", () => {
   it("is invariant under IME resyllabification", () => {
     // 한 + ㅏ recomposes to 하나, but the jamo sequence is identical —
     // this invariant is what makes jamo-level cursor tracking work.
-    expect(textToJamoSequence("하나")).toEqual(textToJamoSequence("한") .concat(["ㅏ"]));
+    expect(textToJamoSequence("하나")).toEqual(
+      textToJamoSequence("한").concat(["ㅏ"]),
+    );
   });
 
   it("returns empty array for empty input", () => {

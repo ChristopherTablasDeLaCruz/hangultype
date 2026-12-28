@@ -3,7 +3,7 @@
 A modern Korean typing tutor with real-time feedback, intelligent guidance, and comprehensive lessons. Master Korean typing (Hangul) with an interactive interface.
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-black)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.104-green)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.128+-green)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
 
 ## Features
@@ -16,7 +16,7 @@ A modern Korean typing tutor with real-time feedback, intelligent guidance, and 
   - ✅ Green: Correct characters
   - 🟡 Yellow: Partial progress on multi-stroke characters
   - 🔴 Red: Errors with visual indication of what you typed vs. what's expected
-- **Context-Aware Guidance** - Position-aware input for ㅆ and ㄲ (Shift for initial, double-tap for final)
+- **Two-set guidance** - Shift hints for ㄲ, ㄸ, ㅃ, ㅆ, ㅉ, ㅒ and ㅖ, including final ㄲ and ㅆ
 - **Live Progress Display** - Shows partial character completion during multi-stroke typing
 
 ### Progressive Curriculum
@@ -32,7 +32,16 @@ A modern Korean typing tutor with real-time feedback, intelligent guidance, and 
 - **Real-Time Statistics** - WPM (Words Per Minute) and accuracy tracking
 - **Cloud Sync** - Progress saved to Supabase
 - **User Profiles** - Track completed lessons and view aggregated stats
-- **Anti-Cheat Validation** - Server-side verification of typing performance
+- **Personal review** - After a lesson, practice up to six of your most missed Hangul characters twice. Review runs stay in memory and do not change cloud stats.
+
+### How practice is scored
+
+Select Korean 2-Set in your operating system. Type the highlighted line, including spaces. If the last character is still composing, press Enter or tap **Finish line** to commit it. A line must match exactly after Hangul normalization. The next line starts automatically.
+
+- **Accuracy** starts at 100%. Each new two-set stroke counts as an attempt. Incorrect strokes count immediately. Backspace and navigation keys add no attempts. For a target of `ㅗ`, typing `h`, deleting it and typing `ㅗ` yields 50% accuracy. A shifted letter counts once. A compound such as `ㅘ` counts as two strokes.
+- **Done** tracks matching strokes from the start of each line. The last percent requires a committed match. A temporary `한` while composing `하나` is valid progress.
+- **WPM** uses five attempted strokes per word, timed from first input through completion. These are estimates from input changes, including on mobile. IMEs can group or replace strokes. Historical attempts retain their original backspace-based scores.
+- **Saving** is for signed-in lessons. Guest practice, review, detected pastes and drops, and runs shorter than 10 ms do not submit scores. Wait for confirmation before leaving. If confirmation fails, check My Stats before retrying. There is no offline queue. The API excludes attempts at or above 250 rounded WPM from progress. This is a plausibility check on client-supplied numbers and cannot prove that a lesson was typed.
 
 ## Tech Stack
 
@@ -54,8 +63,8 @@ A modern Korean typing tutor with real-time feedback, intelligent guidance, and 
 
 ### Prerequisites
 
-- **Node.js** v18 or higher
-- **Python** v3.8 or higher
+- **Node.js** 20 or 22 (CI uses 20)
+- **Python** 3.14 or higher
 - **Supabase Account** (for database and auth)
 
 ### 1. Clone the Repository
@@ -75,7 +84,7 @@ cd client
 npm install
 
 # Create environment file
-cp .env.example .env.local
+touch .env.local
 
 # Add your environment variables to .env.local
 # NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
@@ -95,7 +104,7 @@ Frontend will be available at **http://localhost:3000**
 cd server
 
 # Create virtual environment
-python -m venv venv
+python3.14 -m venv venv
 
 # Activate virtual environment
 # macOS/Linux:
@@ -107,7 +116,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 
 # Create environment file
-cp .env.example .env
+touch .env
 
 # Add your environment variables to .env
 # SUPABASE_URL=your_supabase_url
@@ -149,7 +158,24 @@ CREATE TABLE attempts (
   verified BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- The API uses a server-only service key. Browser clients go through FastAPI.
+ALTER TABLE lessons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE attempts ENABLE ROW LEVEL SECURITY;
+CREATE INDEX attempts_verified_user_history ON attempts (user_id, created_at, id)
+  WHERE verified;
+
+-- Example for a new, empty development database
+INSERT INTO lessons
+  (id, title, description, phase, unit, lesson_number, difficulty, order_index, content_json)
+VALUES
+  ('1.1.1', 'Right-hand vowels', 'Two basic vowels', 'foundation', 1, 1, 1, 0,
+   '{"targetText":"ㅗ ㅓ ㅗ ㅓ","instructions":"Separate each vowel with a space.","focusKeys":["ㅗ","ㅓ"]}'),
+  ('2.1.1', 'Combining strokes', 'Vowels, finals and syllable boundaries', 'syllables', 1, 1, 2, 1,
+   '{"targetText":"과 닭 하나 일기","instructions":"Follow the hints for each syllable.","focusKeys":[]}');
 ```
+
+Keep the Supabase service key in `server/.env` only. Review policies and grants separately for existing databases. Public lesson data comes from `GET /lessons`. Only include public curriculum content in `content_json`. This repository does not include production lesson data.
 
 ## 📁 Project Structure
 
@@ -184,6 +210,17 @@ hangultype/
 
 ## Testing the App
 
+### Automated checks
+
+With dependencies already installed, run these from the repository root. The server test suite needs the dev dependencies from `server/pyproject.toml`. Tests use mock database and auth responses. The standard Next build uses Google Fonts and needs the client environment above.
+
+```bash
+(cd client && npm test && npm run lint && ./node_modules/.bin/tsc --noEmit && npm run build)
+(cd server && .venv/bin/python -m pytest -q)
+```
+
+For the pip-based `venv` setup above, install pytest and httpx in that environment and use `venv/bin/python` instead.
+
 ### Health Check
 
 ```bash
@@ -202,3 +239,11 @@ open http://localhost:8000/docs
 3. **Select a lesson** from the lessons page
 4. **Practice typing** and watch real-time feedback
 5. **View stats** on your profile page
+
+### IME and persistence smoke checks
+
+Use a local test database and a disposable test account. Check desktop two-set input and a phone keyboard separately. Browser text insertion alone cannot reproduce native composition events.
+
+1. In a vowel drill, type a Latin `h` for `ㅗ`. Check 0% accuracy and 0% done. Delete it, confirm the warning clears, and type `ㅗ`. Finish, review the missed vowel, then retry.
+2. For the second sample, check `고 → 과`, `달 → 닭`, `한 → 하나` and `읽 → 일기`. Backspace mid-composition. Confirm hints rewind and completion waits for a commit.
+3. Verify one confirmed save appears on the profile. Check review leaves the numbers unchanged, a failed save has visible feedback, and logout clears account progress.

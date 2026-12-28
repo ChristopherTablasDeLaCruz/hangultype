@@ -48,6 +48,9 @@ export default function LoginPage() {
   const fullMessage = "SYSTEM_READY: ENCODING_HANGUL_CURRICULUM...";
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("message")) {
+      setMessage("Authentication failed. Please try again.");
+    }
     let i = 0;
     const interval = setInterval(() => {
       setWelcomeText(fullMessage.slice(0, i));
@@ -76,7 +79,6 @@ export default function LoginPage() {
       router.push("/lessons");
       router.refresh();
     }
-    setLoading(false);
   };
 
   const handleSignUp = async () => {
@@ -106,21 +108,23 @@ export default function LoginPage() {
       },
     });
     if (error) {
-      console.error("Sign-up error:", error);
       setMessage(
         `❌ ${error.message}\n\n💡 You can still use the app as a guest!`,
       );
     } else {
       setMessage("✅ Account created! Check your email for confirmation.");
     }
-    setLoading(false);
   };
 
-  const handleSubmit = () => {
-    if (mode === "signin") {
-      handleSignIn();
-    } else {
-      handleSignUp();
+  const handleSubmit = async () => {
+    try {
+      await (mode === "signin" ? handleSignIn() : handleSignUp());
+    } catch {
+      setMessage(
+        "Couldn’t reach the authentication service. Please try again.",
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -130,7 +134,10 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center bg-slate-950 overflow-hidden selection:bg-cyan-500/30">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40 z-0">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 overflow-hidden pointer-events-none opacity-40 z-0"
+      >
         {hangulChars.map((char, index) => (
           <div
             key={index}
@@ -200,19 +207,34 @@ export default function LoginPage() {
         </div>
 
         {message && (
-          <div className="mb-4 p-3 rounded-lg bg-slate-950/50 border border-slate-700">
+          <div
+            role="status"
+            className="mb-4 p-3 rounded-lg bg-slate-950/50 border border-slate-700"
+          >
             <p className="text-xs text-slate-300 font-mono whitespace-pre-line">
               {message}
             </p>
           </div>
         )}
 
-        <div className="space-y-6">
+        <form
+          id="login"
+          className="space-y-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!loading) handleSubmit();
+          }}
+        >
           <div className="space-y-2">
-            <label className="text-xs font-mono font-bold text-cyan-400 ml-1 uppercase">
-              usr_email
+            <label
+              htmlFor="email"
+              className="text-xs font-mono font-bold text-cyan-400 ml-1 uppercase"
+            >
+              Email
             </label>
             <input
+              id="email"
+              autoComplete="email"
               type="email"
               placeholder="IDENTIFIER@DOMAIN.COM"
               value={email}
@@ -221,10 +243,17 @@ export default function LoginPage() {
             />
           </div>
           <div className="space-y-2">
-            <label className="text-xs font-mono font-bold text-cyan-400 ml-1 uppercase">
-              pass_key
+            <label
+              htmlFor="password"
+              className="text-xs font-mono font-bold text-cyan-400 ml-1 uppercase"
+            >
+              Password
             </label>
             <input
+              id="password"
+              autoComplete={
+                mode === "signup" ? "new-password" : "current-password"
+              }
               type="password"
               placeholder="••••••••"
               value={password}
@@ -232,11 +261,12 @@ export default function LoginPage() {
               className="w-full px-4 py-3 bg-slate-950/50 border border-slate-800 rounded-lg text-slate-100 placeholder:text-slate-800 font-mono text-sm focus:outline-none focus:border-cyan-500/50 transition-all"
             />
           </div>
-        </div>
+        </form>
 
         <div className="flex flex-col gap-3 mt-6">
           <button
-            onClick={handleSubmit}
+            type="submit"
+            form="login"
             disabled={loading}
             className={`w-full px-4 py-3 rounded-lg font-bold text-sm font-mono tracking-wide shadow-lg disabled:opacity-50 transition-all duration-200 ${
               mode === "signin"
@@ -263,6 +293,7 @@ export default function LoginPage() {
           </div>
 
           <button
+            type="button"
             onClick={handleGuestMode}
             className="w-full px-4 py-3 rounded-lg font-bold text-sm font-mono tracking-wide bg-transparent border border-yellow-500/20 text-yellow-500/70 hover:border-yellow-500/40 hover:text-yellow-400 transition-all"
           >
@@ -277,7 +308,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="absolute bottom-6 text-slate-700 font-mono text-[10px] tracking-widest opacity-50">
+      <div className="absolute bottom-2 max-sm:hidden text-slate-700 font-mono text-[10px] tracking-widest opacity-50">
         HANGUL_TYPE_OS v2.0.5 • SECURE_ENCRYPTION_ACTIVE
       </div>
     </div>

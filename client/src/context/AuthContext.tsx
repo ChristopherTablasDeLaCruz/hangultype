@@ -20,21 +20,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
 
   useEffect(() => {
-    const getUser = async () => {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        setUser(user);
-      } catch (error) {
-        console.error("Error fetching user:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    getUser();
-
+    // INITIAL_SESSION and subsequent changes share one ordered source.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {

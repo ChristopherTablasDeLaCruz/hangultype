@@ -1,7 +1,10 @@
 export function calculateWPM(charCount: number, timeInMinutes: number): number {
   if (timeInMinutes <= 0) return 0;
-  const wpm = charCount / 5 / timeInMinutes;
-  return Math.round(wpm);
+  return calculateTimedWPM(charCount, timeInMinutes * 60_000);
+}
+
+export function calculateTimedWPM(strokes: number, elapsedMs: number) {
+  return elapsedMs > 0 ? Math.round((strokes * 12_000) / elapsedMs) : 0;
 }
 
 export function calculateKeystrokeAccuracy(

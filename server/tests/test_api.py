@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, call
 
 import pytest
 from fastapi.testclient import TestClient
@@ -44,7 +44,7 @@ class TestHealthCheck:
 
 class TestAuth:
     def test_missing_authorization_header_is_rejected(self, client, mock_db):
-        assert client.get(f"/user/progress/{USER_ID}").status_code == 422
+        assert client.get(f"/user/progress/{USER_ID}").status_code == 401
 
     def test_non_bearer_scheme_is_rejected(self, client, mock_db):
         response = client.get(
@@ -71,10 +71,17 @@ class TestAuth:
         )
         assert response.status_code == 401
 
+    def test_empty_bearer_is_not_sent_to_auth_service(self, client, mock_db):
+        response = client.get(
+            f"/user/progress/{USER_ID}", headers={"Authorization": "Bearer "}
+        )
+        assert response.status_code == 401
+        mock_db.auth.get_user.assert_not_called()
+
     def test_valid_token_resolves_to_its_user(self, client, mock_db):
         mock_db.auth.get_user.return_value = MagicMock(user=MagicMock(id=USER_ID))
         chain = mock_db.table.return_value.select.return_value.eq.return_value.eq.return_value
-        chain.execute.return_value.data = []
+        chain.order().order().range().execute.return_value = MagicMock(data=[], count=0)
 
         response = client.get(
             f"/user/progress/{USER_ID}",
@@ -91,7 +98,7 @@ class TestProgress:
 
     def test_new_user_gets_empty_progress(self, client, authed):
         chain = authed.table.return_value.select.return_value.eq.return_value.eq.return_value
-        chain.execute.return_value.data = []
+        chain.order().order().range().execute.return_value = MagicMock(data=[], count=0)
 
         response = client.get(f"/user/progress/{USER_ID}")
         assert response.status_code == 200
@@ -103,7 +110,9 @@ class TestProgress:
 
     def test_aggregates_deduped_lessons_and_means(self, client, authed):
         chain = authed.table.return_value.select.return_value.eq.return_value.eq.return_value
-        chain.execute.return_value.data = [
+        page = chain.order().order().range().execute.return_value
+        page.count = 3
+        page.data = [
             {"lesson_id": "1.1.1", "wpm": 30, "accuracy": 90},
             {"lesson_id": "1.1.1", "wpm": 50, "accuracy": 100},
             {"lesson_id": "1.1.2", "wpm": None, "accuracy": None},  # bad row tolerated
@@ -117,12 +126,26 @@ class TestProgress:
 
     def test_only_verified_attempts_are_counted(self, client, authed):
         select = authed.table.return_value.select.return_value
-        select.eq.return_value.eq.return_value.execute.return_value.data = []
+        chain = select.eq.return_value.eq.return_value
+        chain.order().order().range().execute.return_value = MagicMock(data=[], count=0)
 
         client.get(f"/user/progress/{USER_ID}")
 
         select.eq.assert_called_once_with("user_id", USER_ID)
         select.eq.return_value.eq.assert_called_once_with("verified", True)
+
+    def test_progress_reads_all_pages(self, client, authed):
+        query = authed.table.return_value.select.return_value.eq.return_value.eq.return_value
+        pages = query.order.return_value.order.return_value.range
+        pages.return_value.execute.side_effect = [
+            MagicMock(count=2, data=[{"lesson_id": "a", "wpm": 30, "accuracy": 80}]),
+            MagicMock(count=None, data=[{"lesson_id": "b", "wpm": 40, "accuracy": 90}]),
+        ]
+        response = client.get(f"/user/progress/{USER_ID}")
+        assert response.json() == {
+            "completed_lessons": ["a", "b"], "average_wpm": 35, "average_accuracy": 85
+        }
+        assert pages.call_args_list == [call(0, 999), call(1, 1000)]
 
 
 class TestLessons:
@@ -149,6 +172,23 @@ class TestLessons:
             "order_index"
         )
 
+    def test_one_broken_lesson_does_not_hide_valid_lessons(self, client, mock_db):
+        chain = mock_db.table.return_value.select.return_value.order.return_value
+        chain.execute.return_value.data = [
+            {**self.LESSON, "id": "invalid", "content_json": {}},
+            {**self.LESSON, "description": None},
+        ]
+        response = client.get("/lessons")
+        assert response.status_code == 200
+        assert [row["id"] for row in response.json()] == ["1.1.1"]
+
+    def test_invalid_target_has_controlled_error(self, client, mock_db):
+        chain = mock_db.table.return_value.select.return_value.order.return_value
+        chain.execute.return_value.data = [{**self.LESSON, "content_json": {"targetText": " "}}]
+        response = client.get("/lessons")
+        assert response.status_code == 500
+        assert response.json() == {"detail": "Failed to fetch lessons"}
+
 
 class TestRecordAttempt:
     PAYLOAD = {
@@ -160,7 +200,7 @@ class TestRecordAttempt:
     }
 
     def test_requires_auth(self, client, mock_db):
-        assert client.post("/attempts", json=self.PAYLOAD).status_code == 422
+        assert client.post("/attempts", json=self.PAYLOAD).status_code == 401
 
     def test_user_id_comes_from_token_not_body(self, client, authed):
         insert = authed.table.return_value.insert
@@ -192,3 +232,14 @@ class TestRecordAttempt:
     def test_rejects_invalid_timing(self, client, authed):
         bad = {**self.PAYLOAD, "end_time": 500}
         assert client.post("/attempts", json=bad).status_code == 422
+
+    def test_missing_insert_result_is_not_success(self, client, authed):
+        authed.table.return_value.insert.return_value.execute.return_value.data = []
+        response = client.post("/attempts", json=self.PAYLOAD)
+        assert response.status_code == 500
+        assert response.json() == {"detail": "Failed to save attempt"}
+
+    def test_inconsistent_counts_never_reach_database(self, client, authed):
+        response = client.post("/attempts", json={**self.PAYLOAD, "error_count": 101})
+        assert response.status_code == 422
+        authed.table.assert_not_called()

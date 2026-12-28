@@ -1,81 +1,67 @@
-import { useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  calculateWPM,
+  calculateTimedWPM,
   calculateKeystrokeAccuracy,
 } from "@/utils/typing/accuracy";
+import { Run } from "@/utils/typing/practice";
 import { api } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
 
-export function usePerformanceTracking() {
-  const { user } = useAuth();
+export function usePerformanceTracking(
+  run: Run,
+  finished: boolean,
+  lessonId: string,
+  userId?: string,
+) {
+  const [status, setStatus] = useState("Saving progress…");
+  const submitted = useRef(false);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!run.start || finished) return;
+    const timer = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [run.start, finished]);
 
-  const [startTime, setStartTime] = useState<number | null>(null);
-  const [endTime, setEndTime] = useState<number | null>(null);
-  const [totalKeystrokes, setTotalKeystrokes] = useState(0);
-  const [errorCount, setErrorCount] = useState(0);
+  const elapsed = (finished ? run.end : Date.now()) - run.start;
+  const wpm =
+    run.start && (elapsed >= 1000 || finished)
+      ? calculateTimedWPM(run.total, elapsed)
+      : 0;
+  const accuracy = calculateKeystrokeAccuracy(run.total, run.errors);
 
-  // Nullish coalescing ensures timer only starts once
-  const startTracking = useCallback(() => {
-    setStartTime((prev) => prev ?? Date.now());
-  }, []);
-
-  const endTracking = useCallback(() => {
-    setEndTime(Date.now());
-  }, []);
-
-  const incrementKeystrokes = useCallback(() => {
-    setTotalKeystrokes((prev) => prev + 1);
-  }, []);
-
-  const incrementErrors = useCallback(() => {
-    setErrorCount((prev) => prev + 1);
-  }, []);
-
-  const resetTracking = useCallback(() => {
-    setStartTime(null);
-    setEndTime(null);
-    setTotalKeystrokes(0);
-    setErrorCount(0);
-  }, []);
-
-  const submitAttempt = useCallback(
-    async (lessonId: string) => {
-      // Guests practice freely; nothing to save
-      if (!startTime || !user) return;
-
-      try {
-        await api.submitAttempt({
-          lesson_id: lessonId,
-          start_time: startTime,
-          end_time: endTime || Date.now(),
-          total_keystrokes: totalKeystrokes,
-          error_count: errorCount,
-        });
-      } catch (e) {
-        console.error("Error submitting attempt:", e);
-      }
-    },
-    [startTime, endTime, totalKeystrokes, errorCount, user],
-  );
-
-  const getStats = useCallback(() => {
-    const now = endTime || Date.now();
-    const durationMs = startTime ? now - startTime : 0;
-    const durationMin = Math.max(durationMs / 60000, 0.001);
-
-    const wpm = calculateWPM(totalKeystrokes, durationMin);
-    const accuracy = calculateKeystrokeAccuracy(totalKeystrokes, errorCount);
-
-    return { wpm, accuracy };
-  }, [startTime, endTime, totalKeystrokes, errorCount]);
+  useEffect(() => {
+    if (!finished || !userId || submitted.current) return;
+    submitted.current = true;
+    if (run.pasted || run.end - run.start < 10) {
+      setStatus(
+        "Practice only. Type the lesson without pasting to save a score.",
+      );
+      return;
+    }
+    api
+      .submitAttempt(userId, {
+        lesson_id: lessonId,
+        start_time: run.start,
+        end_time: run.end,
+        total_keystrokes: run.total,
+        error_count: run.errors,
+      })
+      .then(
+        ({ data }) =>
+          setStatus(
+            data.verified
+              ? "Progress saved."
+              : "Speed exceeded the verification limit. This run won’t count toward progress.",
+          ),
+        () =>
+          setStatus(
+            "Couldn’t confirm the save. Check My Stats before retrying.",
+          ),
+      );
+  }, [finished, run, lessonId, userId]);
 
   return {
-    startTracking,
-    endTracking,
-    resetTracking,
-    incrementKeystrokes,
-    incrementErrors,
-    submitAttempt,
-    getStats,
+    wpm,
+    accuracy,
+    status: userId ? status : "Guest session · Progress isn’t saved.",
   };
 }

@@ -4,14 +4,14 @@ interface GuidanceMessageProps {
 
 export function GuidanceMessage({ message }: GuidanceMessageProps) {
   return (
-    <div className="h-8 flex items-center">
+    <div role="status" className="min-h-8 flex items-center">
       {message ? (
         <div
           className="
           animate-in fade-in zoom-in-95 duration-300
           flex items-center gap-2 
           px-3 py-1 
-          rounded-full 
+          rounded-xl
           bg-cyan-500/10 
           backdrop-blur-md 
           border border-cyan-500/20 
@@ -19,8 +19,7 @@ export function GuidanceMessage({ message }: GuidanceMessageProps) {
           shadow-[0_0_15px_rgba(34,211,238,0.1)]
         "
         >
-          <span className="opacity-70">SYSTEM:</span>
-          <span>{message.toUpperCase()}</span>
+          <span>{message}</span>
         </div>
       ) : (
         <div className="h-full w-1" />

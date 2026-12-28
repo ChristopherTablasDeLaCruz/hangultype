@@ -48,8 +48,19 @@ class TestDerivedMetrics:
     def test_accuracy_is_error_ratio_percentage(self):
         assert make_attempt().accuracy == 95.0
 
-    def test_accuracy_clamps_at_zero(self):
-        assert make_attempt(error_count=200).accuracy == 0
+    def test_all_errors_yield_zero(self):
+        assert make_attempt(error_count=100).accuracy == 0
+
+    def test_half_wpm_rounds_up_like_client(self):
+        assert make_attempt(total_keystrokes=41, end_time=25_000).wpm == 21
+
+    @pytest.mark.parametrize("fields", [
+        {"lesson_id": " "}, {"error_count": 101}, {"end_time": 1000.1},
+        {"end_time": 1_000_001_000}, {"total_keystrokes": 10**20},
+    ])
+    def test_invalid_fields(self, fields):
+        with pytest.raises(ValidationError):
+            make_attempt(**fields)
 
 
 class TestVerified:

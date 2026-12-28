@@ -1,6 +1,6 @@
 # HangulType Code Architecture
 
-Complete guide to every file, function, and their purpose in the codebase.
+A guide to the main application routes, typing engine and API.
 
 ---
 
@@ -50,80 +50,20 @@ hangultype/
 ---
 
 ### `lessons/page.tsx`
-**Purpose:** Main lesson selection hub showing all available lessons grouped by phase
 
-**Key Functions:**
-- `initData()` - Fetches lessons from API and user progress
-- `handleSignOut()` - Logs out user
-- `getDifficultyBadge()` - Returns color/label for lesson difficulty
-- `isLessonCompleted()` - Checks if user finished a lesson
-
-**State:**
-- `lessons` - All lessons from database
-- `completedLessons` - IDs of lessons user completed
-- `isLoading` - Loading state
-- `error` - Error messages
-
-**UI Sections:**
-- Guest mode banner (if not logged in)
-- Global progress bar
-- Lessons grouped by phase (Foundation, Syllables, Words, etc.)
-- Future sectors (upcoming content)
-
-**Why Needed:** Central hub for browsing and selecting typing lessons, shows progress tracking
-
----
+Loads the catalog independently of progress. Completed IDs are scoped to the current user and intersected with the available lessons. The page shows a warning if account progress is unavailable. Lessons remain usable.
 
 ### `practice/page.tsx`
-**Purpose:** Main typing practice interface where users actually type
 
-**Key Components Used:**
-- `LessonIntro` - Shows lesson details before starting
-- `CharacterDisplay` - Shows all lines (past, current, future)
-- `KoreanKeyboard` - Visual keyboard with guidance
-- `CompletionModal` - Shows stats when lesson complete
-- `KeyboardWarning` - Warns if not using Korean IME
-- `ErrorBoundary` - Catches render errors
-
-**Key Functions:**
-- `handleInputChange()` - Processes each keystroke
-- `handleKeyDownWrapper()` - Detects keyboard events, checks for IME
-- `handleTryAgain()` - Resets lesson to restart
-- `startTyping()` - Begins the practice session
-
-**Key State:**
-- `currentLine` - Currently active line being typed
-- `allTypedText` - Cumulative text typed across all lines
-- `showWarning` - Shows IME warning if typing English
-
-**Why Needed:** Core typing practice engine that combines visual feedback, guidance, and performance tracking
-
----
+`LessonSession` is keyed by lesson and account. `PracticeRun` remounts on retry or review. Only the active line renders character feedback. The preceding and following lines give context. A labeled input receives native IME text without moving the selection each render.
 
 ### `profile/page.tsx`
-**Purpose:** User statistics and progress dashboard
 
-**Key Data Displayed:**
-- Total completed lessons
-- Average WPM
-- Average accuracy
-- Progress percentage
-
-**Key Functions:**
-- `initProfile()` - Fetches user stats from API
-- Redirects guests to login (no stats available)
-
-**Why Needed:** Shows users their progress and motivates continued practice
-
----
+Guests return to login. The profile fetches lessons and verified progress concurrently. A failed request shows a retry option. Old responses are ignored when the account changes.
 
 ### `auth/callback/route.ts`
-**Purpose:** Handles OAuth callback after email confirmation
 
-**Key Functions:**
-- `GET()` - Exchanges auth code for session, redirects to lessons
-
-**Why Needed:** Required for Supabase email confirmation flow
+Exchanges the email confirmation code for a session. `lib/redirect.ts` restricts the destination to a local path and falls back to `/lessons`.
 
 ---
 
@@ -157,23 +97,8 @@ hangultype/
 ### Practice Components (`client/src/components/practice/`)
 
 #### `CharacterDisplay.tsx`
-**Purpose:** Shows text character-by-character with visual feedback
 
-**Key Functions:**
-- `checkPartialProgress()` - Detects first part of multi-stroke character typed
-- `isWrongFollowUp()` - Detects incorrect second part of complex character
-- `computeCursorIndex()` - Calculates where cursor should be
-
-**Color States:**
-- Gray: Not typed yet (ghost text)
-- Green: Correct
-- Yellow: Partial progress (e.g., typed ㅗ for ㅘ)
-- Red: Error
-
-**Props:**
-- `showCursor` - Only shows cursor on current line
-
-**Why Needed:** Core visual feedback system, shows exactly what's right/wrong/partial
+Uses the same analysis as the hints. It renders the matched characters, caret, partial or incorrect input and the expected character. A wavy underline distinguishes errors, and the input description provides the target to assistive technology.
 
 ---
 
@@ -190,14 +115,8 @@ hangultype/
 ---
 
 #### `CompletionModal.tsx`
-**Purpose:** Celebrates lesson completion with stats
 
-**Props:**
-- `wpm`, `accuracy` - Performance stats
-- `isGuest` - Shows "progress not saved" warning
-- `hasNextLesson` - Shows/hides "Next Lesson" button
-
-**Why Needed:** Provides immediate feedback on performance, motivates users
+Replaces the typing area with a result section and focused retry control. Shows the actual save status and offers review, next lesson and return navigation. A review repeats the six most frequently missed Hangul characters twice, with ties in first-seen order.
 
 ---
 
@@ -220,13 +139,8 @@ hangultype/
 ---
 
 #### `KeyboardWarning.tsx`
-**Purpose:** Warns users if they're typing without Korean IME enabled
 
-**Detection:**
-- Checks for physical letter keys (KeyA-KeyZ)
-- Checks if IME is composing
-
-**Why Needed:** Prevents frustration from typing in wrong keyboard mode
+An inline alert for unexpected Latin input. Deleting the typo or typing Korean clears it. Physical key codes drive the keyboard animation only.
 
 ---
 
@@ -244,70 +158,16 @@ hangultype/
 ---
 
 ### `useKoreanTyping.ts`
-**Purpose:** Core typing engine logic for Korean input
 
-**Key Functions:**
-- `handleKeyDown()` - Processes key presses, flashes keys
-- `handleKeyUp()` - Releases shift state
-- `handleInputChange()` - Main input handler, tracks cursor position
-- `lockIndex()` / `unlockIndex()` - Locks position when complex character goes wrong
-- `flashKey()` - Visual feedback for key press
-
-**State:**
-- `currentLineTyped` - What user has typed so far
-- `jamoIndex` - Current position in jamo sequence
-- `lockedMedialIndices` - Positions locked due to IME issues
-- `activeKeys` - Keys currently flashing
-- `shiftPressed` - Whether Shift is held
-
-**Returns:**
-- `nextExpectedKey` - What key(s) to press next
-- `guidanceMessage` - Hint text for user
-
-**Why Needed:** Handles the complexity of Korean multi-stroke input, provides intelligent guidance
-
----
+Routes input and composition events to `updateRun`. It preserves the raw input value for the IME, manages key highlights and advances after a committed matching line. A fresh line retains the session clock, attempted strokes, errors, missed characters and paste flag.
 
 ### `useLessonProgress.ts`
-**Purpose:** Manages lesson data and user progress through lessons
 
-**Key Functions:**
-- `fetchLessons()` - Loads all lessons from API
-- `syncProgress()` - Loads user's completed lessons (if logged in)
-- `markLessonComplete()` - Adds lesson to completed list
-- `switchToLesson()` - Changes current lesson
-- `handleNextLesson()` - Advances to next lesson
-- `advanceToNextLine()` - Moves to next line in current lesson
-
-**State:**
-- `lessons` - All available lessons
-- `currentLessonId` - Currently selected lesson
-- `currentLesson` - Full lesson object
-- `completedLessons` - Array of completed lesson IDs
-- `currentLineIndex` - Current line in multi-line lesson
-- `showLessonIntro` - Whether to show intro screen
-
-**Why Needed:** Centralizes lesson state management, handles navigation between lessons/lines
-
----
+Resolves the URL against the ordered lesson catalog. A missing parameter selects `1.1.1` when available and otherwise the first lesson. Unknown IDs and empty catalogs produce recoverable errors. Practice does not need the user’s prior attempt history.
 
 ### `usePerformanceTracking.ts`
-**Purpose:** Tracks typing performance metrics (WPM, accuracy)
 
-**Key Functions:**
-- `startTracking()` - Begins timer
-- `endTracking()` - Stops timer
-- `incrementKeystrokes()` - Counts each key press
-- `incrementErrors()` - Counts backspaces as errors
-- `submitAttempt()` - Saves performance to database (if logged in)
-- `getStats()` - Calculates current WPM and accuracy
-
-**State:**
-- `startTime`, `endTime` - Session timestamps
-- `totalKeystrokes` - Total keys pressed
-- `errorCount` - Total backspaces
-
-**Why Needed:** Provides real-time and post-session performance metrics
+Displays live WPM and accuracy. The final clock and counters are shared with the single submission for a signed-in lesson. Review passes no user ID. Responses distinguish saved, unverified and unconfirmed results. The client does not automatically retry POST requests.
 
 ---
 
@@ -350,29 +210,18 @@ hangultype/
 ---
 
 #### `guidance.ts`
-**Purpose:** Intelligent guidance system for Korean typing
 
-**Key Functions:**
-- `isFinalConsonantPosition(targetJamo, index)` - Determines if ㅆ/ㄲ is final consonant
-  - Used for position-aware input (Shift vs double-tap)
-
-- `getSequenceGuidance(...)` - Shared guidance for two-jamo sequences
-  (complex vowels like ㅘ and compound finals like ㄺ)
-
-- `getSmartGuidance(...)` - Main guidance engine (pure function, no side effects)
-  - Checks for errors in previous positions
-  - Handles partial progress (yellow state)
-  - Detects wrong follow-ups
-  - Returns: `{keys: string[], message?: string, lockCurrentIndex?: boolean}`
-  - `lockCurrentIndex` tells the caller (useKoreanTyping) to lock the current
-    slot; the hook applies it in a useEffect so no state changes happen
-    during render
-
-**Why Needed:** Korean has complex input rules (multi-stroke characters, position-aware input). This provides intelligent, context-aware guidance.
-
----
+`getSmartGuidance` maps the expected jamo to two-set keys, including Shift for doubled consonants and shifted vowels. `getSequenceGuidance` prompts for each component of a compound and can ask for a restart if the slot was corrupted.
 
 ### Typing Utils (`client/src/utils/typing/`)
+
+#### `practice.ts`
+
+`describeLine` expands normalized Hangul into strokes with indices back to each character and jamo. `analyzeLine` compares character and stroke prefixes independently. A valid stroke prefix can span syllable boundaries during composition, as in `읽` while typing `일기`. Completion requires exact normalized characters and a commit.
+
+`measureEdit` removes the shared prefix and suffix of successive stroke sequences, counting newly inserted strokes and their mismatches. `updateRun` also tracks the active compound lock, timing and review targets. See [scoring details](README.md#how-practice-is-scored).
+
+---
 
 #### `textSplitting.ts`
 **Purpose:** Breaks long text into manageable lines
@@ -424,8 +273,8 @@ hangultype/
 - `useAuth()` - Hook to access auth state
 
 **How It Works:**
-1. On mount: calls `supabase.auth.getUser()`
-2. Subscribes to `onAuthStateChange` for session updates
+1. Subscribes to `onAuthStateChange` on mount
+2. Receives the initial session and subsequent updates through this subscription
 3. Provides `{user, loading}` to entire app
 4. Cleans up subscription on unmount
 
@@ -460,12 +309,12 @@ hangultype/
 
 **Key Functions:**
 - `fetchJSON<T>(path, options)` - Generic fetch wrapper with error handling
-- `authHeaders()` - Builds `Authorization: Bearer <token>` header from the
-  current Supabase session
+- `authHeaders(userId)` - Builds `Authorization: Bearer <token>` header from the
+  current Supabase session after checking the expected account
 - `mapLesson(row)` - Converts a `DBLesson` row into the app's `Lesson` shape
 - `api.getLessons()` - Fetches all lessons (public, returns mapped `Lesson[]`)
 - `api.getProgress(userId)` - Fetches user progress (authenticated)
-- `api.submitAttempt(data)` - Submits typing performance (authenticated;
+- `api.submitAttempt(userId, data)` - Submits typing performance (authenticated;
   the server derives `user_id` from the JWT)
 
 **Why Needed:**
@@ -507,7 +356,7 @@ hangultype/
 - Returns user's completed lessons and averages
 - Response Model: `ProgressResponse`
 - Requires auth; returns 403 unless `user_id` matches the token's user
-- Only aggregates `verified` attempts (anti-cheat enforcement)
+- Aggregates verified attempts across pages ordered by creation time and ID
 - Calculates:
   - `completed_lessons` - Unique lesson IDs
   - `average_wpm` - Mean WPM across verified attempts
@@ -521,7 +370,7 @@ hangultype/
 - Uses model properties for calculations:
   - `attempt.wpm` - Calculated by model
   - `attempt.accuracy` - Calculated by model
-  - `attempt.verified` - Anti-cheat check (WPM < 250)
+  - `attempt.verified` - Speed filter (WPM < 250)
 
 **Why Needed:** Provides API for lesson data and progress tracking, validates and stores performance data
 
@@ -537,13 +386,13 @@ hangultype/
 - Fields: `lesson_id`, `start_time`, `end_time`, `total_keystrokes`, `error_count`
   (`user_id` comes from the authenticated JWT, not the body)
 - Validators:
-  - `end_time` must be > `start_time`
-  - `total_keystrokes` must be > 0
+  - Duration must fit 0.01 to 999,999.99 seconds
+  - Attempted strokes must be 1 to 1,000,000 and errors must be between zero and the attempted count
 - Properties (business logic):
   - `duration_seconds` - Calculated from timestamps
   - `wpm` - Words per minute calculation
   - `accuracy` - Percentage calculation
-  - `verified` - Boolean for anti-cheat
+  - `verified` - Boolean speed filter
 
 #### `ProgressResponse`
 - Fields: `completed_lessons: list[str]`, `average_wpm: float`, `average_accuracy: float`
@@ -584,7 +433,7 @@ hangultype/
 ```
 User Types
     ↓
-practice/page.tsx (handleInputChange)
+practice/page.tsx (input and composition events)
     ↓
 useKoreanTyping.ts (processes input)
     ↓
@@ -605,7 +454,7 @@ usePerformanceTracking.ts (submitAttempt)
     ↓
 api.ts (API call)
     ↓
-server/main.py POST /attempts
+server/app/main.py POST /attempts
     ↓
 models.py (validates & calculates)
     ↓
@@ -669,8 +518,3 @@ Keeps models self-contained, makes testing easier, follows single responsibility
 | useLessonProgress.ts | High | Medium | Medium |
 | api.ts | High | Low | Medium |
 | models.py | High | Medium | Medium |
-
----
-
-**Last Updated:** April 2026
-**Version:** 2.0
