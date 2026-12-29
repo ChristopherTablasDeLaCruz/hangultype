@@ -1,5 +1,5 @@
 from math import floor
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -53,7 +53,7 @@ class ProgressResponse(BaseModel):
 class LessonResponse(BaseModel):
     id: LessonId
     title: str
-    description: str | None = None
+    description: Optional[str] = None
     phase: Literal["foundation", "syllables", "words", "sentences", "advanced"]
     unit: Annotated[int, Field(gt=0)]
     lesson_number: Annotated[int, Field(gt=0)]

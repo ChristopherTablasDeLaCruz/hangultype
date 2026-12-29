@@ -1,5 +1,6 @@
 import logging
 import os
+from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Path
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,7 +28,7 @@ app.add_middleware(
 
 
 def get_current_user_id(
-    authorization: str | None = Header(None),
+    authorization: Optional[str] = Header(None),
     db: Client = Depends(get_supabase),
 ) -> str:
     """Validate the Supabase JWT from the Authorization header and return the user id."""
