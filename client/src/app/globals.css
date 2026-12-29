@@ -233,7 +233,8 @@ button:disabled { cursor: wait; opacity: .7; }
 .setup { max-width: calc(100% - 2rem); text-align: left; color: var(--ink); overscroll-behavior: contain; }
 .setup::backdrop { background: #12392bbc; }
 .field { display: block; width: 100%; border: 2px solid #719082; padding: .7rem; border-radius: .8rem; background: white; }
-.setup .field { font-size: 1.5rem; }
+.setup .btn { flex-shrink: 0; }
+.setup .field { flex: 1; font-size: 1.5rem; }
 @media (prefers-reduced-motion: no-preference) {
   .celebrate .monkey { animation: swing 1.35s ease-in-out; }
   @keyframes swing {
@@ -680,7 +681,7 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
 .profile-progress strong { font-size: 1.9rem; color: var(--green); }
 .profile-progress progress { margin: 1rem auto 0; display: block; }
 .profile-progress p { margin-top: 1rem; font-size: 1rem; text-wrap: balance; }
-.profile-averages summary { color: var(--green); }
+.profile-averages h2 { font-size: 1.25rem; }
 .profile-averages dl { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: .4rem 0 1rem; }
 .profile-averages dl > div { padding: .9rem .4rem; background: #ffebdf; color: #783922; border-radius: 1.2rem; }
 .profile-averages dl > div + div { background: #fff1cf; color: #724412; }

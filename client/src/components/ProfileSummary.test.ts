@@ -14,6 +14,8 @@ function profile(completedCount: number, totalLessonCount: number) {
 
 it("shows the lesson count and keeps both saved averages available", () => {
   const html = profile(7, 12);
+  expect(html).toContain("58%");
+  expect(html).not.toContain("<details");
   expect(html).toContain("Mina");
   expect(html).toMatch(/<progress [^>]*max="12"[^>]*value="7"/);
   expect(html).toContain("<dt>Accuracy</dt><dd>92%</dd>");

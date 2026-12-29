@@ -82,6 +82,7 @@ export default function LessonsPage() {
   const completedCount = lessons.filter((lesson) =>
     completedIds.has(lesson.id),
   ).length;
+  const unfinished = lessons.find((lesson) => !completedIds.has(lesson.id));
   const phases = [
     ["foundation", "Letters", "Find vowels and consonants."],
     ["syllables", "Syllables", "Put letters together."],
@@ -132,7 +133,12 @@ export default function LessonsPage() {
                 </button>
               </>
             ) : !user ? (
-              <p>Play as a guest or sign in to save lessons.</p>
+              <p>
+                Guest practice ·{" "}
+                <Link className="underline" href="/login">
+                  Sign in to track overall progress
+                </Link>
+              </p>
             ) : !result?.completed ? (
               <p role="status">
                 {result
@@ -142,6 +148,11 @@ export default function LessonsPage() {
             ) : (
               <div>
                 <p>
+                  <strong>
+                    Overall progress ·{" "}
+                    {Math.round((100 * completedCount) / lessons.length)}%
+                  </strong>
+                  <br />
                   {completedCount} of {lessons.length} lessons complete
                 </p>
                 <progress
@@ -149,6 +160,19 @@ export default function LessonsPage() {
                   max={lessons.length}
                   value={completedCount}
                 />
+                {unfinished && (
+                  <p>
+                    <Link
+                      className="plain-button"
+                      href={{
+                        pathname: "/practice",
+                        query: { lesson: unfinished.id },
+                      }}
+                    >
+                      Continue · {unfinished.title} →
+                    </Link>
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -179,7 +203,7 @@ export default function LessonsPage() {
                       </span>
                       <div>
                         <p className="lesson-number">
-                          Lesson {lesson.id}
+                          Lesson {lesson.id} · Level {lesson.difficulty} of 5
                           {completedIds.has(lesson.id) && (
                             <span> ✓ Complete</span>
                           )}

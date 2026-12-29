@@ -26,10 +26,14 @@ export function ProfileSummary({
       )}
       <h1 className="botanical-title">My stats</h1>
       <div className="profile-progress">
-        <h2>
+        <h2>Overall progress</h2>
+        <p>
           <strong>{completedCount}</strong> of {totalLessonCount} lessons
           complete
-        </h2>
+          {totalLessonCount > 0 && (
+            <> · {Math.round((100 * completedCount) / totalLessonCount)}%</>
+          )}
+        </p>
         {totalLessonCount > 0 && (
           <progress
             aria-label="Lessons complete"
@@ -47,8 +51,11 @@ export function ProfileSummary({
                 : "Look how much you’ve practiced! Keep growing at your own pace."}
         </p>
       </div>
-      <details className="profile-averages">
-        <summary>My lesson averages</summary>
+      <section className="profile-averages">
+        <h2>My lesson averages</h2>
+        <p className="note">
+          Across saved, verified attempts, including retries.
+        </p>
         <dl>
           <div>
             <dt>Accuracy</dt>
@@ -59,7 +66,7 @@ export function ProfileSummary({
             <dd>{avgWpm}</dd>
           </div>
         </dl>
-      </details>
+      </section>
       <Link className="btn" href="/lessons">
         Pick a lesson <Icon name="arrow" />
       </Link>
