@@ -109,6 +109,36 @@ describe("input-driven scoring", () => {
 });
 
 describe("IME snapshots", () => {
+  it("keeps both corrected misses and the final score through a vowel commit", () => {
+    const target = describeLine("ㅗ ㅓ");
+    let run = newRun(target);
+    let time = 1000;
+    function input(value: string, type: string, composing = false) {
+      time += 200;
+      run = updateRun(run, target, value, composing, type, time);
+    }
+
+    for (let i = 0; i < 2; i++) {
+      input("h", "insertText");
+      input("", "deleteContentBackward");
+    }
+    input("ㅗ", "insertCompositionText", true);
+    input("ㅗ", "compositionend");
+    input("ㅗ ", "insertText");
+    input("ㅗ ㅓ", "insertCompositionText", true);
+    expect(run.end).toBe(0);
+    expect(progressPercent(0, run.line, 3, !!run.end)).toBe(99);
+    expect(calculateKeystrokeAccuracy(run.total, run.errors)).toBe(60);
+
+    input("ㅗ ㅓ", "compositionend");
+    const committed = run;
+    expect(committed).toMatchObject({ end: time, total: 5, errors: 2 });
+    expect(progressPercent(0, run.line, 3, !!run.end)).toBe(100);
+    expect(reviewCharacters(run.misses)).toEqual(["ㅗ"]);
+    input("ㅗ ㅓ", "insertFromComposition");
+    expect(run).toBe(committed);
+  });
+
   it.each([
     ["과", ["ㄱ", "고", "과"]],
     ["닭", ["ㄷ", "다", "달", "닭"]],

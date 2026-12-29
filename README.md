@@ -244,6 +244,6 @@ open http://localhost:8000/docs
 
 Use a local test database and a disposable test account. Check desktop two-set input and a phone keyboard separately. Browser text insertion alone cannot reproduce native composition events.
 
-1. In a vowel drill, type a Latin `h` for `ㅗ`. Check 0% accuracy and 0% done. Delete it, confirm the warning clears, and type `ㅗ`. Finish, review the missed vowel, then retry.
+1. In a `ㅗ ㅓ` drill, type Latin `h` and Backspace twice. Switch to Korean 2-Set and type `ㅗ`, Space, `ㅓ`. While the final vowel is composing, expect 60% accuracy and 99% done. Press Enter once. The result should stay visible with 60% accuracy and focus on the heading. Tab to Start review and press Enter. Type `ㅗ ㅗ` and confirm the review result also stays visible. Repeat using **Finish line**.
 2. For the second sample, check `고 → 과`, `달 → 닭`, `한 → 하나` and `읽 → 일기`. Backspace mid-composition. Confirm hints rewind and completion waits for a commit.
 3. Verify one confirmed save appears on the profile. Check review leaves the numbers unchanged, a failed save has visible feedback, and logout clears account progress.

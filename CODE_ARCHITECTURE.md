@@ -116,7 +116,7 @@ Uses the same analysis as the hints. It renders the matched characters, caret, p
 
 #### `CompletionModal.tsx`
 
-Replaces the typing area with a result section and focused retry control. Shows the actual save status and offers review, next lesson and return navigation. A review repeats the six most frequently missed Hangul characters twice, with ties in first-seen order.
+Replaces the typing area with a result section. Focus moves to its heading so the Enter key that commits the last character cannot activate Retry. Tab reaches the available actions in order. The section shows save status and offers review, next lesson and return navigation. A review repeats up to six missed Hangul characters twice, with ties in first-seen order.
 
 ---
 

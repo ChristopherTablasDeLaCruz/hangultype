@@ -11,6 +11,12 @@ interface CompletionProps {
   reviewing: boolean;
 }
 
+// The Enter that commits an IME composition can reach the next focused
+// element. Focus a heading on mount, and keep the ref stable across saves.
+function focusResult(heading: HTMLHeadingElement | null) {
+  heading?.focus();
+}
+
 export function CompletionModal({
   wpm,
   accuracy,
@@ -26,7 +32,12 @@ export function CompletionModal({
       aria-labelledby="result"
       className="my-auto mx-auto w-full max-w-xl rounded-2xl p-6 sm:p-9 bg-slate-900 border border-emerald-500/30"
     >
-      <h2 id="result" className="text-2xl font-bold text-emerald-300">
+      <h2
+        id="result"
+        ref={focusResult}
+        tabIndex={-1}
+        className="text-2xl font-bold text-emerald-300"
+      >
         {reviewing ? "Review complete" : "Lesson complete"}
       </h2>
       <p className="mt-3 font-mono text-slate-100">
@@ -54,7 +65,6 @@ export function CompletionModal({
       )}
       <div className="flex flex-wrap gap-3 mt-6 text-sm font-bold">
         <button
-          autoFocus
           onClick={onTryAgain}
           className="rounded-lg bg-slate-800 p-3"
         >
