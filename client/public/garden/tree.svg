@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 540" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="bark"><stop stop-color="#804329"/><stop offset="1" stop-color="#c88141"/></linearGradient>
+    <path id="leaf" d="M0 0Q-33-16-20-44Q12-32 0 0" fill="currentColor"/>
+    <g id="sprig">
+      <use href="#leaf" color="#9bd748"/><use href="#leaf" transform="rotate(80) scale(.8)" color="#6dbc45"/>
+    </g>
+  </defs>
+  <path fill="none" stroke="#69983a" stroke-width="6" d="M76 83Q166 288 308 24M267 60Q349 201 408 0"/>
+  <path fill="url(#bark)" d="M-10-8H124L98 88Q197 36 348 30L338 58Q66 111 79 246Q62 399 151 536H-10Z"/>
+  <path fill="#673821" opacity=".52" d="M23 113Q173 31 310 43Q72 96 54 215Q34 254 68 371Q-4 282 23 113"/>
+  <path fill="none" stroke="#edab61" stroke-width="7" stroke-linecap="round" d="M95 405Q63 330 69 244M79 199Q93 152 151 119M177 100l36-15"/>
+  <path fill="#1e7250" d="M-12 207Q65 229 70 158Q132 169 144 100Q209 135 246 76Q290 94 314 64Q369 111 396 55Q438 64 458-4H-12Z"/>
+  <path fill="#3c9c4b" d="M-12 155Q54 179 68 124Q105 150 150 80Q206 103 227 62Q282 72 289 29Q335 81 369 47Q412 70 446-5H-12Z"/>
+  <path fill="#78bd3d" d="M-10 113Q32 144 74 74Q147 99 173 36Q201 79 255 19Q304 52 320 12Q374 46 397-4H-10Z"/>
+  <path fill="#b0d941" d="M-10 78Q29 91 56 32Q104 74 129 19Q164 46 184-3H-10Z"/>
+  <use href="#sprig" transform="translate(96 105) rotate(18)"/>
+  <use href="#sprig" transform="translate(192 77) rotate(-38) scale(.7)"/>
+  <use href="#sprig" transform="translate(328 48) rotate(24) scale(.66)"/>
+  <use href="#sprig" transform="translate(15 170) rotate(22)"/>
+  <use href="#leaf" transform="translate(135 159) rotate(196) scale(.8)" color="#4bab4e"/>
+  <use href="#leaf" transform="translate(326 109) rotate(125) scale(.75)" color="#72bb40"/>
+  <use href="#leaf" transform="translate(394 83) rotate(202) scale(.64)" color="#429948"/>
+  <g fill="#ffc54e"><circle cx="124" cy="55" r="8"/><circle cx="142" cy="52" r="5"/><circle cx="255" cy="38" r="6"/></g>
+  <path fill="#318348" d="M0 390Q98 312 152 428Q234 385 265 501L0 556"/>
+  <path fill="#78bd41" d="M-10 381Q66 315 112 388Q48 379 17 425"/>
+  <use href="#sprig" transform="translate(127 420) rotate(25) scale(1.3)"/>
+</svg>

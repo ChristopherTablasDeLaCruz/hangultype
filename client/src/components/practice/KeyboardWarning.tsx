@@ -1,16 +1,30 @@
-export function KeyboardWarning({ onClose }: { onClose: () => void }) {
+import { Icon } from "../Icon";
+
+export function KeyboardWarning({
+  expected,
+  onClose,
+}: {
+  expected?: string;
+  onClose: () => void;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg px-4 py-2 mb-3 bg-amber-400/10 text-amber-200 text-sm">
-      <p role="alert">
-        English input detected. Switch to Korean 2-Set and delete the Latin
-        letters.
+    <div className="warning">
+      <p role="alert" id="hint">
+        Switch from English to Korean 2-Set. Press Backspace.
+        {expected && (
+          <>
+            {" "}
+            Try{" "}
+            {expected === " " ? "a space" : <span lang="ko">{expected}</span>}.
+          </>
+        )}
       </p>
       <button
         onClick={onClose}
-        className="p-2 text-xl"
+        className="plain-button"
         aria-label="Close warning"
       >
-        ×
+        <Icon name="close" />
       </button>
     </div>
   );

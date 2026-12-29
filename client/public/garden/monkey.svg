@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 460">
+  <defs>
+    <linearGradient id="fur" x2=".3" y2="1">
+      <stop stop-color="#b85d2c"/><stop offset="1" stop-color="#814020"/>
+    </linearGradient>
+    <linearGradient id="skin" x2="0" y2="1">
+      <stop stop-color="#fff0c3"/><stop offset="1" stop-color="#ffc48a"/>
+    </linearGradient>
+    <g id="ear"><circle r="31" fill="#93461e"/><circle r="22" fill="#ffb37b"/><path d="M-13 5Q-11-18 7-8" fill="none" stroke="#ed8856" stroke-width="5" stroke-linecap="round"/></g>
+    <g id="eye"><ellipse rx="9" ry="13" fill="#351f1c"/><circle cx="3" cy="-5" r="3.4" fill="white"/></g>
+  </defs>
+  <style>
+    #buddy:target ~ g .scarf {fill:#209491}
+    #buddy:target ~ g .open, .wink, .bloom {display:none}
+    #buddy:target ~ g .wink, #buddy:target ~ g .bloom {display:block}
+  </style>
+  <g id="buddy"/>
+  <!-- Vine and new leaves -->
+  <path d="M155-10Q184 62 78 110" fill="none" stroke="#35632c" stroke-width="14"/>
+  <path d="M158-10Q187 62 81 110" fill="none" stroke="#78a933" stroke-width="6"/>
+  <path fill="#448c39" d="M153 74Q163 26 210 43Q189 85 153 74M162 43Q121 49 119 4Q155 5 162 43"/>
+  <path fill="#a0cf3c" d="M148 78Q101 91 89 46Q135 40 148 78"/>
+  <g transform="rotate(-12 165 253)">
+    <!-- Curled tail, outstretched legs and arms -->
+    <g stroke-linecap="round" fill="none">
+      <path stroke="#843e20" stroke-width="18" d="M148 353C75 414 5 319 51 291C83 271 99 318 72 316"/>
+      <path stroke="#994720" stroke-width="24" d="M159 348Q126 356 122 398M185 347Q222 369 246 337M149 287Q74 277 113 123M200 278Q246 322 288 251"/>
+      <path stroke="#ffc185" stroke-width="21" d="M126 395l-14 11M244 335l4-10"/>
+      <path stroke="#743617" stroke-width="5" d="M109 417q-15-16 5-25m123-71q13-16 24 9"/>
+    </g>
+    <ellipse cx="174" cy="311" rx="49" ry="57" fill="url(#fur)"/>
+    <ellipse cx="179" cy="318" rx="28" ry="37" fill="url(#skin)"/>
+    <path class="scarf" fill="#eb4931" d="M142 276Q98 292 81 274L89 294 74 303Q112 315 142 285Q173 322 219 278Z"/>
+    <path fill="#ffda63" d="M158 291l6 2-4 4zm15 4 6-2-3 5z"/>
+    <g fill="#ffc28a" stroke="#90461d" stroke-width="4" stroke-linecap="round">
+      <path d="M99 130Q91 122 99 109Q96 96 109 96Q116 88 124 98Q144 99 131 117Q119 132 99 130Z"/>
+      <path d="M104 105l9 6m1-11 8 6"/>
+      <path d="M278 259Q264 246 267 232Q269 224 277 234Q274 212 283 215L289 229Q294 207 301 218L299 232Q315 216 313 232Q305 253 293 260Z"/>
+    </g>
+    <g transform="rotate(9 175 208)">
+      <use href="#ear" x="93" y="208"/><use href="#ear" x="255" y="208"/>
+      <path fill="url(#fur)" d="M86 203C84 153 117 122 155 122Q151 111 142 108Q158 102 173 115Q173 105 166 98Q192 101 195 123C238 130 267 157 263 208C259 316 87 311 86 203"/>
+      <path fill="url(#skin)" d="M177 166C139 131 94 170 115 211C81 245 132 277 177 276C229 276 269 241 239 211C257 159 209 136 177 166"/>
+      <g fill="#ff9479"><ellipse cx="129" cy="228" rx="14" ry="8"/><ellipse cx="225" cy="228" rx="14" ry="8"/></g>
+      <use href="#eye" x="145" y="203"/><use class="open" href="#eye" x="208" y="203"/>
+      <path class="wink" d="M196 207q11-15 23-3" fill="none" stroke="#432318" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="177" cy="219" rx="7" ry="4" fill="#603321"/>
+      <path d="M151 231Q178 241 202 231C196 265 158 265 151 231" fill="#4f241a"/>
+      <path d="M161 250Q176 236 193 250Q178 265 161 250" fill="#fa7162"/>
+      <g class="bloom" transform="translate(231 145)">
+        <path d="M0-9C-19-29-27-6-14 0C-37 6-18 26-6 13C-7 36 18 25 11 11C32 23 35-5 17-5C29-26 1-30 0-9" fill="#ffdd48"/>
+        <circle r="9" fill="#ed7a30"/>
+      </g>
+    </g>
+  </g>
+</svg>

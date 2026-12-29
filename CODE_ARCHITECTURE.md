@@ -23,12 +23,16 @@ hangultype/
 
 **Key Elements:**
 - `RootLayout` - Wraps all pages with fonts and AuthProvider
-- Applies Geist fonts (sans and mono)
+- Applies Geist Sans
 - Wraps children in `<AuthProvider>` for global auth state
 
 **Why Needed:** Provides consistent layout, fonts, and authentication context across all pages
 
 ---
+
+### `page.tsx`
+
+The home page links to the default lesson and three local warm-ups. `Garden.tsx` layers original SVGs from `public/garden/`. Only the result scene enables the one-shot swing, and only when motion is allowed. `KeyboardHelp.tsx` uses a native modal dialog with a separate input for a single-vowel check.
 
 ### `login/page.tsx`
 **Purpose:** Authentication page with sign in, sign up, and guest mode
@@ -55,7 +59,9 @@ Loads the catalog independently of progress. Completed IDs are scoped to the cur
 
 ### `practice/page.tsx`
 
-`LessonSession` is keyed by lesson and account. `PracticeRun` remounts on retry or review. Only the active line renders character feedback. The preceding and following lines give context. A labeled input receives native IME text without moving the selection each render.
+The `warmup` query selects an exact local ID from `utils/typing/warmups.ts` and bypasses the curriculum loader. An invalid warm-up never falls through to a saved lesson. Warm-ups and their reviews use the same engine as lessons.
+
+`LessonSession` is keyed by lesson and account for curriculum practice. `PracticeRun` remounts on retry or review. Only the active line renders character feedback. The preceding and following lines give context. A labeled input receives native IME text without moving the selection each render.
 
 ### `profile/page.tsx`
 
@@ -98,7 +104,7 @@ Exchanges the email confirmation code for a session. `lib/redirect.ts` restricts
 
 #### `CharacterDisplay.tsx`
 
-Uses the same analysis as the hints. It renders the matched characters, caret, partial or incorrect input and the expected character. A wavy underline distinguishes errors, and the input description provides the target to assistive technology.
+Uses the same analysis as the hints. It renders the matched characters, current position, partial or incorrect input and the expected character. A wavy underline distinguishes errors, and the input description provides the target to assistive technology.
 
 ---
 
@@ -107,7 +113,7 @@ Uses the same analysis as the hints. It renders the matched characters, caret, p
 
 **Content:**
 - Lesson title and description
-- Current line / total lines
+- First key and total lines
 - Start button
 
 **Why Needed:** Gives users context about what they'll practice
@@ -132,7 +138,7 @@ Replaces the typing area with a result section. Focus moves to its heading so th
 ---
 
 #### `PerformanceStats.tsx`
-**Purpose:** Real-time WPM and accuracy display at top of screen
+**Purpose:** Live progress and accuracy with an expandable speed reading
 
 **Why Needed:** Live feedback during practice session
 
@@ -167,7 +173,7 @@ Resolves the URL against the ordered lesson catalog. A missing parameter selects
 
 ### `usePerformanceTracking.ts`
 
-Displays live WPM and accuracy. The final clock and counters are shared with the single submission for a signed-in lesson. Review passes no user ID. Responses distinguish saved, unverified and unconfirmed results. The client does not automatically retry POST requests.
+Displays live WPM and accuracy. The final clock and counters are shared with the single submission for a signed-in lesson. Review and warm-ups pass no user ID. Responses distinguish saved, unverified and unconfirmed results. The client does not automatically retry POST requests.
 
 ---
 

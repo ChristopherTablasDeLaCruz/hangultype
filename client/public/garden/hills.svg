@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 560" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bfeced"/><stop offset=".64" stop-color="#fff9d8"/></linearGradient>
+    <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#e1ee75"/><stop offset="1" stop-color="#8acd58"/></linearGradient>
+    <path id="cloud" fill="#fffff1" d="M0 53Q0 30 32 32C42-17 108-5 119 34Q165 29 166 53Z"/>
+    <path id="spark" fill="#f6a72f" d="M0-18Q3-2 14 0Q2 3 0 18Q-2 3-14 0Q-3-1 0-18"/>
+    <g id="butterfly">
+      <path fill="#ff9851" d="M0 1C-47-26-22 29 0 6C27 23 31-32 0 1"/>
+      <path fill="#ffcc39" d="M0 0C-10-40-49-29-24-6Q-19-2 0 3C37-4 26-44 7-16Z"/>
+      <path d="M-2-6l4 14" stroke="#96512f" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v560H0z"/>
+  <use href="#cloud" x="296" y="99"/><use href="#cloud" transform="translate(960 45) scale(.88)"/>
+  <use href="#cloud" transform="translate(815 273) scale(1.6)"/>
+  <use href="#cloud" x="330" y="242"/>
+  <path fill="#b0dfaf" d="M0 206Q180 152 459 342Q624 448 830 366Q1244 151 1440 212V560H0Z"/>
+  <path fill="#8ad1a1" d="M0 260Q290 225 565 385Q254 272 0 394M1440 191Q1118 225 985 362L1440 425Z"/>
+  <path fill="#7bc98c" d="M0 350Q196 289 333 384Q492 288 612 431Q962 302 1090 378Q1257 222 1440 318V560H0Z"/>
+  <path fill="#a4db6a" d="M0 326Q251 316 518 407Q783 474 1023 362Q1190 293 1440 289V560H0Z"/>
+  <path fill="url(#grass)" d="M0 488Q637 293 1440 461V560H0Z"/>
+  <path fill="#ffe49a" d="M762 389Q905 397 748 432T833 560H593Q457 476 714 432T762 389"/>
+  <use href="#spark" x="466" y="196"/><use href="#spark" transform="translate(490 214) scale(.55)"/>
+  <use href="#spark" x="978" y="154"/><use href="#spark" transform="translate(955 172) scale(.6)"/>
+  <use href="#butterfly" transform="translate(395 331) rotate(25) scale(.83)"/>
+  <use href="#butterfly" transform="translate(1052 289) rotate(-22)"/>
+  <path stroke="#fff6c8" stroke-width="7" fill="none" stroke-linecap="round" d="M442 433l11 1m12-12 6 1m510 28 8-1m5 13 15 1M510 473h10m23-25h3m301 30 8 1m-25-8h5"/>
+</svg>

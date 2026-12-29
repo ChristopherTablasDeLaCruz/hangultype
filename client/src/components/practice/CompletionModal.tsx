@@ -1,4 +1,6 @@
+import { LessonConfetti } from "./LessonConfetti";
 import Link from "next/link";
+import { Icon } from "../Icon";
 
 interface CompletionProps {
   wpm: number;
@@ -6,9 +8,12 @@ interface CompletionProps {
   status: string;
   onTryAgain: () => void;
   nextId?: string;
+  nextTitle?: string;
   review: string[];
   onReview: () => void;
   reviewing: boolean;
+  warmup?: boolean;
+  lines?: number;
 }
 
 // The Enter that commits an IME composition can reach the next focused
@@ -23,65 +28,89 @@ export function CompletionModal({
   status,
   onTryAgain,
   nextId,
+  nextTitle,
   review,
   onReview,
   reviewing,
+  warmup = false,
+  lines = 1,
 }: CompletionProps) {
+  const canReview = !reviewing && review.length > 0;
   return (
-    <section
-      aria-labelledby="result"
-      className="my-auto mx-auto w-full max-w-xl rounded-2xl p-6 sm:p-9 bg-slate-900 border border-emerald-500/30"
-    >
-      <h2
-        id="result"
-        ref={focusResult}
-        tabIndex={-1}
-        className="text-2xl font-bold text-emerald-300"
-      >
-        {reviewing ? "Review complete" : "Lesson complete"}
-      </h2>
-      <p className="mt-3 font-mono text-slate-100">
-        {wpm} WPM · {accuracy}% accuracy
-      </p>
-      <p role="status" className="mt-2 text-sm text-slate-300">
-        {status}
-      </p>
-      {!reviewing && review.length > 0 && (
-        <div className="my-6 rounded-xl bg-slate-950/70 p-5">
-          <h3 className="text-sm font-bold text-slate-200">
-            Characters to review
-          </h3>
-          <p lang="ko" className="my-3 text-2xl text-yellow-300">
-            {review.join(" ")}
-          </p>
-          <p className="mb-3 text-sm text-slate-300">
-            Practice your most missed characters twice. This drill won’t affect
-            your stats.
-          </p>
-          <button onClick={onReview} className="font-bold text-cyan-300 py-2">
-            Start review →
-          </button>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-3 mt-6 text-sm font-bold">
-        <button
-          onClick={onTryAgain}
-          className="rounded-lg bg-slate-800 p-3"
+    <>
+      {!reviewing && !warmup && <LessonConfetti />}
+      <section aria-labelledby="result" className="paper result">
+        <p className="lesson-label">
+          100% done ·{" "}
+          {lines === 1 ? "One whole line!" : "All " + lines + " lines!"}
+        </p>
+        <h2
+          className="botanical-title"
+          id="result"
+          ref={focusResult}
+          tabIndex={-1}
         >
-          Retry lesson
-        </button>
-        {nextId && (
-          <Link
-            href={{ pathname: "/practice", query: { lesson: nextId } }}
-            className="rounded-lg bg-cyan-400 text-slate-950 p-3"
-          >
-            Next lesson →
-          </Link>
+          {reviewing
+            ? "Review complete"
+            : warmup
+              ? "Warm-up complete"
+              : "Lesson complete"}
+        </h2>
+        <p role="status" className="note">
+          {status}
+        </p>
+        {canReview && (
+          <div className="review">
+            <h3>
+              {review.length === 1 ? "Try this one twice?" : "Try these twice?"}
+            </h3>
+            <div className="letter-tiles" lang="ko">
+              {review.map((char) => (
+                <span className="sample" key={char}>
+                  {char}
+                </span>
+              ))}
+            </div>
+            <button onClick={onReview} className="btn">
+              Start review <Icon name="arrow" />
+            </button>
+            <p className="note">This won’t change your lesson stats.</p>
+          </div>
         )}
-        <Link href="/lessons" className="p-3 text-slate-300">
-          All lessons
-        </Link>
-      </div>
-    </section>
+        <div className="actions">
+          {nextId ? (
+            <Link
+              className={canReview ? "btn light" : "btn"}
+              href={{
+                pathname: "/practice",
+                query: warmup ? { warmup: nextId } : { lesson: nextId },
+              }}
+            >
+              <span>
+                {warmup ? "Next warm-up" : "Next lesson"}
+                {nextTitle && " · " + nextTitle}
+              </span>
+              <Icon name="arrow" />
+            </Link>
+          ) : (
+            warmup && (
+              <Link className="btn" href="/practice">
+                Start a lesson →
+              </Link>
+            )
+          )}
+          <button onClick={onTryAgain} className="plain-button">
+            {warmup ? "Retry warm-up" : "Retry lesson"}
+          </button>
+          <Link href="/lessons" className="plain-button">
+            All lessons
+          </Link>
+        </div>
+        <details>
+          <summary>{accuracy}% accuracy</summary>
+          <p>{wpm} words per minute</p>
+        </details>
+      </section>
+    </>
   );
 }

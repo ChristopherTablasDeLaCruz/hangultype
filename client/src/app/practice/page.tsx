@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { Garden, GardenHeader } from "@/components/Garden";
+import { getWarmup } from "@/utils/typing/warmups";
 import Link from "next/link";
 import KoreanKeyboard from "@/components/KoreanKeyboard";
 import { CharacterDisplay } from "@/components/practice/CharacterDisplay";
@@ -24,7 +27,8 @@ import { Lesson } from "@/types/lesson";
 
 interface SessionProps {
   lesson: Lesson;
-  nextId?: string;
+  next?: Lesson;
+  warmup?: boolean;
   userId?: string;
 }
 
@@ -46,7 +50,8 @@ function LessonSession(props: SessionProps) {
 
 function PracticeRun({
   lesson,
-  nextId,
+  next,
+  warmup = false,
   userId,
   review,
   restart,
@@ -75,7 +80,7 @@ function PracticeRun({
     run,
     finished,
     lesson.id,
-    review ? undefined : userId,
+    review || warmup ? undefined : userId,
   );
   const current = lines[index];
   const offsets = useMemo(() => {
@@ -93,35 +98,24 @@ function PracticeRun({
     [finished, run.misses],
   );
 
+  const typing = !intro && !finished;
   return (
-    <main className="min-h-dvh flex flex-col text-slate-100">
-      <header className="border-b border-white/10 bg-slate-950/40">
-        <div className="flex flex-wrap items-center justify-between gap-3 max-w-6xl mx-auto px-4 py-3">
-          <Link
-            href="/lessons"
-            className="text-sm text-slate-300 hover:text-cyan-400"
-          >
-            ← Exit lesson
-          </Link>
-          <h1 className="font-mono text-sm text-slate-300 max-sm:sr-only">
+    <div className="garden-page">
+      <GardenHeader onHelpDismiss={() => inputRef.current?.focus()} />
+      <main className={typing ? "practice" : "activity"}>
+        {!typing && <Garden celebrate={finished} />}
+        {finished && (
+          <h1 className="sr-only">
             {review ? "Character review" : lesson.title}
           </h1>
-          <PerformanceStats
-            wpm={stats.wpm}
-            accuracy={stats.accuracy}
-            progress={progress}
-          />
-        </div>
-      </header>
-
-      <div className="flex-1 flex flex-col max-w-5xl mx-auto w-full p-4 gap-5 sm:gap-8">
+        )}
         {intro ? (
           <LessonIntro
             lesson={lesson}
-            currentLineIndex={index}
+            warmup={warmup}
+            firstStroke={current.strokes[0]}
             totalLines={lines.length}
             onStart={() => setIntro(false)}
-            isVisible
           />
         ) : finished ? (
           <CompletionModal
@@ -129,50 +123,64 @@ function PracticeRun({
             status={
               review
                 ? "Practice only · Your lesson stats are unchanged."
-                : stats.status
+                : warmup
+                  ? "Warm-ups don’t change your stats."
+                  : stats.status
             }
             onTryAgain={() => restart("")}
-            nextId={nextId}
+            warmup={warmup}
+            lines={lines.length}
+            nextId={next?.id}
+            nextTitle={next?.title}
             review={missed}
             reviewing={!!review}
             onReview={() => restart([...missed, ...missed].join(" "))}
           />
         ) : (
           <>
-            <div className="flex justify-between gap-2 items-center sm:mt-6">
-              <GuidanceMessage
-                message={
-                  commit
-                    ? "Press Enter to commit the last character."
-                    : run.end
-                      ? "Line complete"
-                      : guidance.message
-                }
+            <h1 className="botanical-title">
+              {review ? "Character review" : lesson.title}
+            </h1>
+            <div className="line-info">
+              <strong>
+                {review ? "Review" : "Line"} {index + 1} of {lines.length}
+              </strong>
+              <PerformanceStats
+                wpm={stats.wpm}
+                accuracy={stats.accuracy}
+                progress={progress}
               />
-              <span className="font-mono text-xs whitespace-nowrap text-slate-300">
-                {review ? "REVIEW" : "LINE"} {index + 1}/{lines.length}
-              </span>
             </div>
             <div>
-              {run.warning && (
+              {run.warning ? (
                 <KeyboardWarning
+                  expected={current.chars[run.line.exact]}
                   onClose={() => {
                     dismissWarning();
                     inputRef.current?.focus();
                   }}
                 />
+              ) : (
+                <GuidanceMessage
+                  guidance={guidance}
+                  commit={commit}
+                  done={!!run.end}
+                  invalid={run.line.invalid}
+                  expected={current.chars[run.line.exact]}
+                  stroke={current.strokes[run.line.matched]}
+                />
               )}
               <span className="sr-only" id="target" lang="ko">
                 {current.chars.join("")}
               </span>
-              <label className="block cursor-text p-3 rounded-xl border border-slate-700 focus-within:border-cyan-400/70 bg-slate-950/40">
+              <label className="typing-box">
                 <span className="sr-only">Type line {index + 1} in Korean</span>
                 <CharacterDisplay chars={current.chars} line={run.line} />
                 <input
                   key={index}
                   ref={inputRef}
                   lang="ko"
-                  aria-describedby="target"
+                  aria-describedby="target hint"
                   type="text"
                   maxLength={current.chars.length * 4 + 16}
                   className="sr-only"
@@ -186,7 +194,7 @@ function PracticeRun({
               </label>
               {commit && (
                 <button
-                  className="mt-3 rounded-lg bg-cyan-400 p-3 text-slate-950 font-bold"
+                  className="btn mt-4"
                   onClick={() => {
                     if (inputRef.current) finishLine(inputRef.current);
                   }}
@@ -195,13 +203,13 @@ function PracticeRun({
                 </button>
               )}
               {index > 0 && (
-                <p className="text-sm text-emerald-300 mt-4 break-all">
+                <p className="note mt-4 break-all">
                   Previous ·{" "}
                   <span lang="ko">{lines[index - 1].chars.join("")}</span>
                 </p>
               )}
               {lines[index + 1] && (
-                <p className="text-sm text-slate-400 mt-4 break-all">
+                <p className="note mt-4 break-all">
                   Up next ·{" "}
                   <span lang="ko">{lines[index + 1].chars.join("")}</span>
                 </p>
@@ -210,7 +218,7 @@ function PracticeRun({
             <div
               aria-hidden="true"
               onClick={() => inputRef.current?.focus()}
-              className="hidden sm:block mt-auto mx-auto w-full max-w-3xl pb-6"
+              className="hidden sm:block mt-6 mx-auto w-full max-w-3xl pb-6"
             >
               <KoreanKeyboard
                 activeKeys={activeKeys}
@@ -221,22 +229,34 @@ function PracticeRun({
             </div>
           </>
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 
 function PracticePageContent() {
+  const id = useSearchParams().get("warmup");
+  if (id === null) return <Curriculum />;
+  const activity = getWarmup(id);
+  if (activity) return <LessonSession key={id} {...activity} warmup />;
+  return (
+    <main className="paper">
+      <h1>Warm-up not found</h1>
+      <Link href="/lessons" className="btn">
+        Pick another activity
+      </Link>
+    </main>
+  );
+}
+
+function Curriculum() {
   const { lesson, next, error } = useLessonProgress();
   const { user, loading } = useAuth();
   if (error) {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center gap-5">
         <h1 role="alert">{error}</h1>
-        <button
-          onClick={() => window.location.reload()}
-          className="text-cyan-300"
-        >
+        <button onClick={() => window.location.reload()} className="btn">
           Retry
         </button>
         <Link href="/lessons">Back to lessons</Link>
@@ -253,7 +273,7 @@ function PracticePageContent() {
     <LessonSession
       key={JSON.stringify([lesson.id, user?.id])}
       lesson={lesson}
-      nextId={next?.id}
+      next={next}
       userId={user?.id}
     />
   );

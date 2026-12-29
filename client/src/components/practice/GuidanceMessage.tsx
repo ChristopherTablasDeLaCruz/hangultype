@@ -1,29 +1,60 @@
-interface GuidanceMessageProps {
-  message?: string;
+import { keyName } from "@/utils/korean/keys";
+import { SmartGuidance } from "@/utils/korean/guidance";
+
+interface GuidanceProps {
+  guidance: SmartGuidance;
+  expected?: string;
+  stroke?: string;
+  invalid: boolean;
+  commit: boolean;
+  done: boolean;
 }
 
-export function GuidanceMessage({ message }: GuidanceMessageProps) {
+export function cue({
+  guidance,
+  expected,
+  stroke,
+  invalid,
+  commit,
+  done,
+}: GuidanceProps) {
+  if (commit) return "Press Enter or choose Finish line to finish typing.";
+  if (done) return "You finished this line!";
+  if (invalid) {
+    if (!expected) return "Press Backspace to remove the extra text.";
+    return (
+      "Press Backspace. Let’s try " +
+      (expected === " " ? "a space" : expected) +
+      " again."
+    );
+  }
+  if (guidance.keys.includes("backspace")) return guidance.message;
+  if (stroke === " ") return "Press Space for the gap.";
+  const key = stroke && keyName(stroke);
+  if (!key) return guidance.message;
+  if (
+    guidance.keys.includes("shift") ||
+    !guidance.message ||
+    guidance.message === "Type " + stroke
+  )
+    return "Press " + key + " for " + stroke + ".";
+  return guidance.message + " (" + key + " next).";
+}
+
+export function GuidanceMessage(props: GuidanceProps) {
   return (
-    <div role="status" className="min-h-8 flex items-center">
-      {message ? (
-        <div
-          className="
-          animate-in fade-in zoom-in-95 duration-300
-          flex items-center gap-2 
-          px-3 py-1 
-          rounded-xl
-          bg-cyan-500/10 
-          backdrop-blur-md 
-          border border-cyan-500/20 
-          text-xs font-mono font-bold tracking-tight text-cyan-400
-          shadow-[0_0_15px_rgba(34,211,238,0.1)]
-        "
-        >
-          <span>{message}</span>
-        </div>
-      ) : (
-        <div className="h-full w-1" />
-      )}
-    </div>
+    <p role="status" aria-atomic="true" id="hint" className="hint">
+      {cue(props)
+        ?.split(/([ㄱ-ㅎㅏ-ㅣ가-힣]+)/u)
+        .map((part, index) =>
+          index % 2 ? (
+            <span key={index} lang="ko">
+              {part}
+            </span>
+          ) : (
+            part
+          ),
+        )}
+    </p>
   );
 }

@@ -1,10 +1,18 @@
 # HangulType
 
-A modern Korean typing tutor with real-time feedback, intelligent guidance, and comprehensive lessons. Master Korean typing (Hangul) with an interactive interface.
+A garden-themed Korean typing tutor with short practice activities, two-set keyboard hints and guided lessons.
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.128+-green)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
+
+## First try
+
+1. Open **Keyboard help**. Switch to Korean 2-Set on your device, then try the H key. The check looks for `ㅗ` in the box. It cannot change your device settings.
+2. Choose **Start typing** for the first curriculum lesson or pick a two-character warm-up. Vowels (`ㅗ ㅓ`), consonants (`ㄱ ㄴ`) and syllables (`가 나`) work without the lesson API once the app is loaded. These warm-ups and their reviews never save scores.
+3. Follow the highlighted key. A gap means Space. Use Backspace to try again. After a lesson you can review missed characters, retry or choose the next lesson.
+
+Only the result screen animates the monkeys. Finishing a full lesson also triggers a short burst of confetti behind the results. Both effects run once and respect the device’s reduced-motion preference. Keyboard users can close help with Escape, then Tab through the available actions on the results screen.
 
 ## Features
 
@@ -29,7 +37,7 @@ A modern Korean typing tutor with real-time feedback, intelligent guidance, and 
 
 ### Performance Tracking
 
-- **Real-Time Statistics** - WPM (Words Per Minute) and accuracy tracking
+- **Progress** - The practice screen shows the current line, matching progress and accuracy. Expand accuracy for words per minute.
 - **Cloud Sync** - Progress saved to Supabase
 - **User Profiles** - Track completed lessons and view aggregated stats
 - **Personal review** - After a lesson, practice up to six of your most missed Hangul characters twice. Review runs stay in memory and do not change cloud stats.
@@ -41,7 +49,7 @@ Select Korean 2-Set in your operating system. Type the highlighted line, includi
 - **Accuracy** starts at 100%. Each new two-set stroke counts as an attempt. Incorrect strokes count immediately. Backspace and navigation keys add no attempts. For a target of `ㅗ`, typing `h`, deleting it and typing `ㅗ` yields 50% accuracy. A shifted letter counts once. A compound such as `ㅘ` counts as two strokes.
 - **Done** tracks matching strokes from the start of each line. The last percent requires a committed match. A temporary `한` while composing `하나` is valid progress.
 - **WPM** uses five attempted strokes per word, timed from first input through completion. These are estimates from input changes, including on mobile. IMEs can group or replace strokes. Historical attempts retain their original backspace-based scores.
-- **Saving** is for signed-in lessons. Guest practice, review, detected pastes and drops, and runs shorter than 10 ms do not submit scores. Wait for confirmation before leaving. If confirmation fails, check My Stats before retrying. There is no offline queue. The API excludes attempts at or above 250 rounded WPM from progress. This is a plausibility check on client-supplied numbers and cannot prove that a lesson was typed.
+- **Saving** is for signed-in lessons. Guest practice, warm-ups, review, detected pastes and drops, and runs shorter than 10 ms do not submit scores. Wait for confirmation before leaving. If confirmation fails, check My Stats before retrying. There is no offline queue. The API excludes attempts at or above 250 rounded WPM from progress. This is a plausibility check on client-supplied numbers and cannot prove that a lesson was typed.
 
 ## Tech Stack
 
@@ -244,6 +252,6 @@ open http://localhost:8000/docs
 
 Use a local test database and a disposable test account. Check desktop two-set input and a phone keyboard separately. Browser text insertion alone cannot reproduce native composition events.
 
-1. In a `ㅗ ㅓ` drill, type Latin `h` and Backspace twice. Switch to Korean 2-Set and type `ㅗ`, Space, `ㅓ`. While the final vowel is composing, expect 60% accuracy and 99% done. Press Enter once. The result should stay visible with 60% accuracy and focus on the heading. Tab to Start review and press Enter. Type `ㅗ ㅗ` and confirm the review result also stays visible. Repeat using **Finish line**.
+1. Open the **Vowels** warm-up. In the `ㅗ ㅓ` drill, type Latin `h` and Backspace twice. Switch to Korean 2-Set and type `ㅗ`, Space, `ㅓ`. While the final vowel is composing, expect 60% accuracy and 99% done. Press Enter once. The result should stay visible with 60% accuracy and focus on the heading. Tab to Start review and press Enter. Type `ㅗ ㅗ` and confirm the review result also stays visible. Repeat using **Finish line**.
 2. For the second sample, check `고 → 과`, `달 → 닭`, `한 → 하나` and `읽 → 일기`. Backspace mid-composition. Confirm hints rewind and completion waits for a commit.
 3. Verify one confirmed save appears on the profile. Check review leaves the numbers unchanged, a failed save has visible feedback, and logout clears account progress.

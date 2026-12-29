@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 205" preserveAspectRatio="none">
+  <defs>
+    <g id="flower">
+      <path d="M0 60V8" stroke="#348446" stroke-width="6"/>
+      <path fill="#448c39" d="M0 55Q-31 52-28 29Q-4 28 0 55M0 42Q3 15 28 20Q24 42 0 42"/>
+      <path fill="currentColor" d="M-9-11C-13-39 16-34 10-11C32-25 41 3 14 6C38 24 6 38 0 14C-16 39-36 12-14 5C-42-4-17-30-9-11"/>
+      <circle r="10" fill="#ffb62e"/>
+    </g>
+    <g id="patch">
+      <path fill="#459f49" d="M-5 60Q57-45 128 34Q193 3 216 80Q301 42 319 110Q406 91 468 218H-5Z"/>
+      <path fill="#257a48" d="M-5 41Q80 61 61 156Q72 70 134 50Q147 116 111 162Q199 70 225 104Q208 180 149 186L0 220Z"/>
+      <path fill="#83bf37" d="M-4 147Q77 55 152 146Q189 126 223 154Q292 113 347 166Q396 133 445 177Q535 137 610 207H-4Z"/>
+      <path fill="#b1db44" d="M0 141Q62 67 140 141Q76 118 0 192"/>
+      <use href="#flower" color="#fffef1" transform="translate(207 123) rotate(14)"/>
+      <use href="#flower" color="#ff7765" transform="translate(122 85) rotate(-20) scale(1.2)"/>
+      <use href="#flower" color="#fffef1" transform="translate(357 132) rotate(-8) scale(.8)"/>
+      <use href="#flower" color="#ffcb37" transform="translate(301 111) rotate(-11) scale(.6)"/>
+      <use href="#flower" color="#ff8072" transform="translate(431 134) rotate(18) scale(.55)"/>
+      <path fill="#389941" d="M-4 211Q24 143 80 174Q92 137 118 131Q126 159 113 173Q168 145 198 189Q250 144 291 205"/>
+      <g fill="#ffe56b"><circle cx="49" cy="131" r="6"/><circle cx="67" cy="139" r="4"/><circle cx="252" cy="151" r="6"/><circle cx="260" cy="138" r="4"/></g>
+    </g>
+  </defs>
+  <use href="#patch"/><use href="#patch" transform="translate(1440 10) scale(-1.12 1)"/>
+</svg>
