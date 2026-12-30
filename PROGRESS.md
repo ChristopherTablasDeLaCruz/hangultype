@@ -22,7 +22,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 | --- | --- | --- |
 | B02 | Authenticated v2 endpoint, atomic receipt per user and UUID, conflict detection and [account-specific retries](client/src/lib/submissions.ts). Legacy saving remains the default. | Test signed-in saves, lost responses, reconnects, ownership and legacy progress through staging Supabase before enabling v2. |
 | B03 | Expected-stroke counts, unattributed edits, hint use and scoring versions. The client omits raw input. | Compare counts with native keyboard behavior. Define higher-level skills and how much evidence supports a mastery judgment. |
-| B09 | Sanitized request IDs, route templates and timing logs, private responses, catalog readiness at `/ready`, 60 saves per account per minute per worker | Check deployment-wide limits, alerting and latency under load. |
+| B09 | Request IDs and route-template timing logs, raw access logs disabled in the Procfile, private responses, catalog readiness at `/ready`, 60 saves per account per minute per worker | Check deployment-wide limits, alerting and latency under load. |
 
 ## M3 · Mastery and measurement
 
