@@ -150,6 +150,7 @@ function PracticeRun({
     mode,
     hintsUsed || guided,
     review || warmup ? undefined : userId,
+    !review && !warmup && !userId,
   );
   const commit = run.line.complete && run.composing;
   const missed = useMemo(

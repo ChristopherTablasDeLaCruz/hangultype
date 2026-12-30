@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Garden, GardenHeader } from "@/components/Garden";
+import { guestHistory } from "@/lib/guest";
 import { Loading } from "@/components/Loading";
 import { Course } from "./Course";
 import "./catalog.css";
@@ -99,13 +100,27 @@ export default function LessonsPage() {
     router.refresh();
   };
 
+  const [guestIds, setGuestIds] = useState<string[]>();
+  useEffect(() => {
+    if (authLoading || userId) return;
+    function sync() {
+      try {
+        setGuestIds(guestHistory()?.map((row) => row.id));
+      } catch {
+        setGuestIds(undefined);
+      }
+    }
+    sync();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [userId, authLoading]);
   const result = progress?.id === userId ? progress : undefined;
   const {
     done: completedIds,
     units,
     recommendation,
     action,
-  } = learningPath(lessons, result?.completed);
+  } = learningPath(lessons, userId ? result?.completed : guestIds);
   const completedCount = lessons.filter((lesson) =>
     completedIds.has(lesson.id),
   ).length;
@@ -177,19 +192,17 @@ export default function LessonsPage() {
                   <h2 id="next-title">{recommendation.title}</h2>
                   {!user ? (
                     <p>
-                      Practicing as a guest.{" "}
-                      <Link className="underline" href="/login">
-                        Sign in to save progress
+                      {guestIds
+                        ? completedCount +
+                          " of " +
+                          lessons.length +
+                          " complete on this browser · "
+                        : "Guest practice · "}
+                      <Link className="underline" href="/guest">
+                        {guestIds
+                          ? "My guest progress"
+                          : "Save on this browser"}
                       </Link>
-                      {!user &&
-                        process.env.NEXT_PUBLIC_GUEST_PREVIEW === "true" && (
-                          <>
-                            {" · "}
-                            <Link href="/profile/demo" className="underline">
-                              Explore sample stats
-                            </Link>
-                          </>
-                        )}
                     </p>
                   ) : result?.completed ? (
                     <div className="course-progress">

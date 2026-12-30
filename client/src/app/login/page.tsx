@@ -172,7 +172,7 @@ export default function LoginPage() {
         </button>
       </form>
       <button onClick={handleGuestMode} className="plain-button">
-        Practice as a guest without saving <Icon name="arrow" />
+        Continue as a guest <Icon name="arrow" />
       </button>
     </AccountPanel>
   );

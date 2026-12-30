@@ -49,6 +49,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## M5 · Engagement and access
 
+- F09 [Guest progress](client/src/app/guest/page.tsx) is opt-in and local. The latest lesson summary per ID drives resume and unit counts. Guests can erase scores and turn off saving. No typed text, automatic account import or signed-in guest score display. Sample stats live here in preview. Account merge remains open.
+
 ## Remaining milestone checks
 
 | Milestone | Remaining work |

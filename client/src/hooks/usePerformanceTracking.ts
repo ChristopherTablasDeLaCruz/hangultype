@@ -1,3 +1,4 @@
+import { saveGuest } from "@/lib/guest";
 import { useEffect, useRef, useState } from "react";
 import {
   calculateTimedWPM,
@@ -24,8 +25,10 @@ export function usePerformanceTracking(
   mode: HintMode,
   hintsUsed: boolean,
   userId?: string,
+  guestLesson = false,
 ) {
   const [status, setStatus] = useState("Saving progress…");
+  const local = guestLesson && !userId && !lesson.activity;
   const [pending, setPending] = useState<Submission>();
   const submitted = useRef(false);
   const [, tick] = useState(0);
@@ -71,6 +74,11 @@ export function usePerformanceTracking(
   }
 
   useEffect(() => {
+    if (local && finished && !submitted.current) {
+      submitted.current = true;
+      setStatus(saveGuest(lesson, run));
+      return;
+    }
     if (
       !finished ||
       !userId ||
@@ -103,7 +111,7 @@ export function usePerformanceTracking(
           ),
       );
     }
-  }, [finished, run, lesson, mode, hintsUsed, userId, reason]);
+  }, [finished, run, lesson, mode, hintsUsed, userId, reason, local]);
 
   return {
     onRetrySave: pending && userId ? () => send(userId, pending) : undefined,
@@ -114,7 +122,7 @@ export function usePerformanceTracking(
       ? "Practice only · " + reason + "."
       : lesson.activity && !reliableSaves
         ? "Practice only · Activity saving is disabled."
-        : userId
+        : userId || local
           ? status
           : "Guest session · Progress isn’t saved.",
   };
