@@ -88,13 +88,11 @@ class StrokeCount(BaseModel):
     errors: int = Field(ge=0, le=1_000_000, strict=True)
 
 
-class Submission(AttemptCreate):
+class Evidence(AttemptCreate):
     model_config = {"extra": "forbid"}
     client_submission_id: UUID4
     target_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    mode: Literal["lesson"]
     mapping_version: Literal["two-set-v1"]
-    scoring_version: Literal["attempted-v1"]
     hint_mode: Literal["full", "keys", "request", "off"]
     hints_used: bool = Field(strict=True)
     strokes: dict[Annotated[str, Field(min_length=1, max_length=1)], StrokeCount] = (
@@ -116,3 +114,14 @@ class Submission(AttemptCreate):
         if any(not b.correct and not b.errors for b in self.strokes.values()):
             raise ValueError("Empty stroke bucket")
         return self
+
+
+class Submission(Evidence):
+    mode: Literal["lesson"]
+    scoring_version: Literal["attempted-v1"]
+
+
+class Assessment(Evidence):
+    mode: Literal["assessment"]
+    scoring_version: Literal["fixed-v1"]
+    hint_mode: Literal["off"]

@@ -391,3 +391,63 @@ def test_dashboard_rejects_partial_history(client, authed):
     query = authed.table.return_value.select.return_value.eq.return_value.eq.return_value.not_.is_.return_value.order.return_value.order.return_value
     query.range.return_value.execute.return_value = MagicMock(count=1, data=[])
     assert client.get("/v2/me/dashboard").status_code == 503
+
+
+def assessment():
+    import hashlib
+
+    from app.activities import PASSAGES
+
+    text = PASSAGES["garden-1"][1]
+    return dict(
+        submission(),
+        mode="assessment",
+        scoring_version="fixed-v1",
+        lesson_id="garden-1",
+        hint_mode="off",
+        hints_used=False,
+        start_time=1000,
+        end_time=61000,
+        strokes={},
+        target_sha256=hashlib.sha256(text.encode()).hexdigest(),
+        unattributed={"correct": 95, "errors": 5},
+    )
+
+
+def test_fixed_passage(client, authed):
+    from uuid import uuid4
+
+    from app.curriculum import strokes
+    from app.mastery import dashboard
+
+    body = assessment()
+    for changes in [
+        dict(hints_used=True),
+        dict(end_time=9999),
+        dict(target_sha256="a" * 64),
+        dict(error_count=11, unattributed=dict(correct=89, errors=11)),
+    ]:
+        assert (
+            client.post("/v2/activities", json={**body, **changes}).status_code == 422
+        )
+    authed.rpc.assert_not_called()
+    authed.rpc.return_value.execute.return_value.data = dict(
+        status="success",
+        client_submission_id=body["client_submission_id"],
+        verified=True,
+        id="abc",
+    )
+    assert client.post("/v2/activities", json=body).status_code == 200
+    assert authed.rpc.call_args.args[1]["p_user"] == USER_ID
+    facts = [
+        dict(
+            verified=True,
+            submission=dict(body, client_submission_id=str(uuid4()), end_time=end),
+        )
+        for end in [61000, 31000, 51000]
+    ]
+    report = dashboard(facts)
+    text = client.get("/v2/activities/garden-1").json()["targetText"]
+    assert report["records"][0]["wpm"] == round(len(strokes(text)) * 12 / 30)
+    assert report["attempts"] == 0 and not report["skills"]
+    assert client.get("/v2/activities/unknown").status_code == 404

@@ -8,8 +8,10 @@ from postgrest.types import CountMethod
 from pydantic import ValidationError
 from supabase import Client
 
+from .activities import eligible, router
 from .dependencies import get_supabase
 from .models import (
+    Assessment,
     AttemptCreate,
     AttemptResponse,
     LessonResponse,
@@ -31,6 +33,7 @@ origins = [
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
     if origin.strip()
 ]
+app.include_router(router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -214,7 +217,7 @@ def read_dashboard(
         total = None
         while total is None or offset < total:
             page = (
-                db.table("attempts")
+                db.table("practice_facts")
                 .select(
                     "verified,submission",
                     count=CountMethod.exact if total is None else None,
@@ -244,3 +247,42 @@ def read_dashboard(
     except Exception:
         logger.error("Dashboard unavailable")
         raise HTTPException(503, "Could not load skill evidence")
+
+
+@app.post("/v2/activities", response_model=AttemptResponse)
+def save_activity(
+    attempt: Assessment,
+    user_id: str = Depends(get_current_user_id),
+    db: Client = Depends(get_supabase),
+):
+    writes.check(user_id)
+    if not eligible(attempt):
+        raise HTTPException(422, "Activity does not meet the scoring rules")
+    try:
+        receipt = (
+            db.rpc(
+                "record_activity",
+                {
+                    "p_user": user_id,
+                    "p_body": attempt.model_dump(mode="json"),
+                    "p_verified": True,
+                },
+            )
+            .execute()
+            .data
+        )
+        if isinstance(receipt, dict) and receipt.get("status") == "conflict":
+            raise HTTPException(409, "Submission ID already used")
+        if (
+            not isinstance(receipt, dict)
+            or receipt.get("status") != "success"
+            or receipt.get("client_submission_id") != str(attempt.client_submission_id)
+            or receipt.get("verified") is not True
+            or not receipt.get("id")
+        ):
+            raise ValueError("Invalid receipt")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, "Could not confirm activity save")
+    return {"status": "success", "data": receipt}

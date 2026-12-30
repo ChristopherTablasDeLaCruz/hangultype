@@ -6,7 +6,8 @@ from typing import Iterable, NamedTuple
 
 from pydantic import ValidationError
 
-from .models import Submission
+from .activities import eligible, record
+from .models import Assessment, Submission
 
 VERSION = "stroke-v1"
 WINDOW = 20
@@ -79,13 +80,27 @@ class Skill:
 def dashboard(rows: Iterable[dict]) -> dict:
     skills: dict[str, Skill] = defaultdict(Skill)
     seen = set()
+    records: dict[str, dict] = {}
     recent: deque[dict] = deque(maxlen=10)
     attributed = total = 0
     for row in rows:
         if row.get("verified") is not True:
             continue
         try:
-            attempt = Submission.model_validate(row.get("submission"))
+            body = row.get("submission")
+            if isinstance(body, dict) and body.get("mode") == "assessment":
+                result = Assessment.model_validate(body)
+                if eligible(result) and result.client_submission_id not in seen:
+                    day = (
+                        datetime.fromtimestamp(result.end_time / 1000, UTC)
+                        .date()
+                        .isoformat()
+                    )
+                    best = record(result, day)
+                    if best["wpm"] > records.get(result.lesson_id, {}).get("wpm", -1):
+                        records[result.lesson_id] = best
+                continue
+            attempt = Submission.model_validate(body)
             end = datetime.fromtimestamp(attempt.end_time / 1000, UTC)
         except ValidationError, ValueError, OSError, OverflowError:
             continue
@@ -109,6 +124,7 @@ def dashboard(rows: Iterable[dict]) -> dict:
             )
         )
     return dict(
+        records=list(records.values()),
         version=VERSION,
         window=WINDOW,
         attempts=len(seen),
