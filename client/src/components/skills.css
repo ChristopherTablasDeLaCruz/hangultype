@@ -1,0 +1,146 @@
+.activity .account-panel:has(.skills) {
+  width: min(100%, 50rem);
+  max-width: 50rem;
+  min-width: 0;
+}
+.skills {
+  text-align: left;
+  border-block: 1px solid var(--line);
+  padding-block: 1.3rem;
+  container-type: inline-size;
+}
+.skills h2 {
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+.skills p,
+.skills summary {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.skills summary {
+  cursor: pointer;
+  color: var(--green);
+}
+.skills details p + p {
+  margin-top: 0.5rem;
+}
+.key-map {
+  margin: 1rem 0;
+}
+.key-map > div,
+.key-legend,
+.metric {
+  display: flex;
+  gap: 1%;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: 0.4rem;
+}
+.key-map button {
+  width: 9%;
+  min-height: 2.7rem;
+  padding: 0.35rem 0;
+  border-radius: 0.6rem;
+  cursor: pointer;
+  box-shadow: 0 2px #193f3433;
+}
+.key-map b {
+  font-size: clamp(1rem, 4cqi, 1.45rem);
+  display: block;
+}
+.key-map small,
+.key-map span {
+  font-size: clamp(0.65rem, 2cqi, 0.85rem);
+}
+.key-map button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.key-map button:focus-visible {
+  outline: 3px solid #2643a6;
+  outline-offset: 2px;
+}
+.skills [data-level="learning"] {
+  background: #ffe1a9;
+  color: #653a09;
+}
+.skills [data-level="proficient"] {
+  background: #cbe9cd;
+  color: #174e32;
+}
+.skills [data-level="mastered"] {
+  background: #146647;
+  color: white;
+}
+.skills [data-level="unknown"] {
+  background: #eeeee5;
+  color: #505849;
+}
+.key-legend span {
+  padding: 0.22rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+.key-detail {
+  border-radius: 1rem;
+  background: #edf6e0;
+  padding: 1rem;
+  margin-top: 1rem;
+}
+.key-detail h3 {
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+.key-detail p {
+  margin: 0.3rem 0;
+}
+.key-detail .btn,
+.metric button {
+  font-size: 0.95rem;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+}
+.trend {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.trend ol {
+  display: flex;
+  align-items: end;
+  gap: 1%;
+  justify-content: center;
+  margin-block: 1rem;
+}
+.trend li {
+  flex: 1;
+  max-width: 4rem;
+  text-align: center;
+  font-size: clamp(0.68rem, 2.2cqi, 0.96rem);
+}
+.trend li div {
+  margin: 0.25rem auto;
+  background: #65aa82;
+  width: 70%;
+  border-radius: 0.4rem 0.4rem 0 0;
+}
+.trend li:last-child div {
+  background: var(--green);
+}
+@container (max-width: 31rem) {
+  .key-map button {
+    width: 18%;
+    margin-bottom: 0.3rem;
+  }
+  .key-map small,
+  .trend li {
+    font-size: 0.8rem;
+  }
+  .trend ol {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.6rem;
+  }
+}

@@ -1,0 +1,59 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { it, expect } from "vitest";
+import { SkillDashboard } from "./SkillDashboard";
+import { type Dashboard } from "@/lib/dashboard";
+import { warmups } from "@/utils/typing/warmups";
+const empty: Dashboard = {
+  version: "stroke-v1",
+  window: 20,
+  attempts: 0,
+  total: 0,
+  attributed: 0,
+  recent: [],
+  skills: {},
+};
+function render(data: Dashboard) {
+  return renderToStaticMarkup(
+    createElement(SkillDashboard, { data, lessons: warmups }),
+  );
+}
+it("makes missing evidence explicit", () => {
+  expect(render(empty)).toContain("No key evidence yet");
+});
+it("chooses an observed weak key and shows the evidence behind the practice link", () => {
+  const overall = {
+    correct: 15,
+    observations: 20,
+    accuracy: 75,
+    attempts: 2,
+    days: 1,
+  };
+  const html = render({
+    ...empty,
+    attempts: 2,
+    total: 20,
+    attributed: 20,
+    skills: {
+      ㅗ: {
+        level: "learning",
+        best: "proficient",
+        overall,
+        independent: overall,
+      },
+    },
+    recent: [
+      {
+        lesson: "one",
+        day: "2026-12-01",
+        wpm: 12,
+        accuracy: 75,
+        independent: true,
+      },
+    ],
+  });
+  expect(html).toContain("15 of 20 correct");
+  expect(html).toContain("90% accuracy");
+  expect(html).toContain("12 WPM");
+  expect(html).toContain("Practice · Vowels");
+});

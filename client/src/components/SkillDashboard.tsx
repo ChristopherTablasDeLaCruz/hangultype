@@ -1,0 +1,217 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import type { Lesson } from "@/types/lesson";
+import { keyName } from "@/utils/korean/keys";
+import { priority, practiceFor, type Dashboard } from "@/lib/dashboard";
+
+const rows = [
+  "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ",
+  "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ",
+  "ㅋㅌㅊㅍㅠㅜㅡ",
+  "ㅃㅉㄸㄲㅆㅒㅖ",
+];
+const names = {
+  learning: "Learning",
+  proficient: "Proficient",
+  mastered: "Mastered",
+  unknown: "No data",
+};
+const label = (key: string) => (key === " " ? "Space" : key);
+
+export function SkillDashboard({
+  data,
+  lessons,
+}: {
+  data: Dashboard;
+  lessons: Lesson[];
+}) {
+  const [picked, pick] = useState<string>();
+  const [metric, setMetric] = useState<"accuracy" | "wpm">("accuracy");
+  const first = priority(data);
+  const active = picked ?? first ?? "ㅏ";
+  const skill = data.skills[active];
+  const lesson = practiceFor(active, lessons);
+  const keys = Object.keys(data.skills);
+  const other = keys.filter((k) => !rows.join("").includes(k));
+  const solo = skill?.independent;
+  const max =
+    metric === "accuracy" ? 100 : Math.max(1, ...data.recent.map((r) => r.wpm));
+  const unit = metric === "accuracy" ? "%" : " WPM";
+  function tile(key: string) {
+    const current = data.skills[key];
+    const level = current?.level ?? "unknown";
+    return (
+      <button
+        key={key}
+        type="button"
+        data-level={level}
+        aria-pressed={key === active}
+        aria-label={[
+          label(key),
+          keyName(key),
+          names[level],
+          current ? current.overall.accuracy + "%" : "",
+        ].join(" ")}
+        onClick={() => pick(key)}
+      >
+        <b lang="ko">{key === " " ? "␣" : key}</b>
+        <small>{current ? current.overall.accuracy + "%" : "—"}</small>
+      </button>
+    );
+  }
+  return (
+    <section className="skills" aria-label="Key progress">
+      <h2>Key progress</h2>
+      <p>
+        {keys.filter((k) => data.skills[k].level === "mastered").length}{" "}
+        mastered · {keys.length} observed · {data.attempts} verified{" "}
+        {data.attempts === 1 ? "lesson attempt" : "lesson attempts"}
+      </p>
+      {!first && (
+        <p>
+          No key evidence yet. Complete a lesson with key tracking enabled to
+          start.
+        </p>
+      )}
+      <div className="key-map">
+        {rows.map((row, i) => (
+          <div key={row}>
+            {i === 3 && <span>Shift</span>}
+            {Array.from(row, tile)}
+          </div>
+        ))}
+        {other.length > 0 && <div>{other.map(tile)}</div>}
+      </div>
+      <div className="key-legend">
+        {Object.entries(names).map(([level, text]) => (
+          <span key={level} data-level={level}>
+            {text}
+          </span>
+        ))}
+      </div>
+      <div className="key-detail" aria-live="polite">
+        <h3>
+          <span lang="ko">{label(active)}</span> · {keyName(active)} ·{" "}
+          {names[skill?.level ?? "unknown"]}
+        </h3>
+        {skill ? (
+          <>
+            <p>
+              {skill.overall.correct} of {skill.overall.observations} correct
+              across {skill.overall.attempts}{" "}
+              {skill.overall.attempts === 1 ? "attempt" : "attempts"}.
+              {skill.best !== skill.level &&
+                " Best level: " + names[skill.best] + "."}
+            </p>
+            <p>
+              Without hints ·{" "}
+              {solo.observations
+                ? solo.accuracy +
+                  "% from " +
+                  solo.observations +
+                  " strokes across " +
+                  solo.attempts +
+                  " attempts on " +
+                  solo.days +
+                  " UTC day" +
+                  (solo.days === 1 ? "" : "s")
+                : "No evidence yet"}
+            </p>
+            <p>
+              {skill.level === "mastered"
+                ? "Keep this key fresh in longer words."
+                : skill.overall.observations < 20 || skill.overall.attempts < 2
+                  ? "Build up to 20 strokes across at least two attempts."
+                  : (skill.overall.accuracy ?? 0) < 90
+                    ? "Slow down and aim for 90% accuracy."
+                    : "Try a lesson with hints off to build independent accuracy."}
+            </p>
+          </>
+        ) : (
+          <p>No observations for this key yet.</p>
+        )}
+        {lesson && (
+          <Link
+            className="btn"
+            href={{ pathname: "/practice", query: { lesson: lesson.id } }}
+          >
+            Practice · {lesson.title} →
+          </Link>
+        )}
+      </div>
+      <details>
+        <summary>How are levels earned?</summary>
+        <p>
+          We count the last {data.window} saved attempts for each key. We could
+          match {data.attributed} of {data.total} strokes to specific keys.
+          Ambiguous edits and older scores don’t establish a level.
+        </p>
+        <p>
+          Proficient requires 90% accuracy on 20 or more strokes over at least
+          two attempts. Mastered also requires 95% on 20 or more strokes without
+          hints across three attempts and two UTC days. Two consecutive weak
+          attempts can lower a level. Your best level stays recorded.
+        </p>
+      </details>
+      {data.recent.length > 0 && (
+        <section className="trend">
+          <h2>Recent practice</h2>
+          <p>In save order, including retries. Lesson difficulty varies.</p>
+          <div className="metric">
+            {(["accuracy", "wpm"] as const).map((m) => (
+              <button
+                className="btn light"
+                key={m}
+                aria-pressed={m === metric}
+                onClick={() => setMetric(m)}
+              >
+                {m === "accuracy" ? "Accuracy" : "Speed"}
+              </button>
+            ))}
+          </div>
+          <ol>
+            {data.recent.map((r, i) => (
+              <li
+                key={i}
+                title={
+                  r.day +
+                  " · " +
+                  r.lesson +
+                  " · " +
+                  (r.independent ? "Independent" : "Guided")
+                }
+              >
+                <span className="sr-only">
+                  {r.day} · {r.lesson} ·{" "}
+                  {r.independent ? "Independent" : "Guided"}
+                </span>
+                <b>
+                  {r[metric]}
+                  {metric === "accuracy" ? "%" : ""}
+                </b>
+                <div style={{ height: (100 * r[metric]) / max + "px" }} />
+                <small>{i + 1}</small>
+              </li>
+            ))}
+          </ol>
+          <p>
+            Latest · {data.recent.at(-1)?.[metric]}
+            {unit}
+          </p>
+          <details>
+            <summary>View practice history</summary>
+            {[...data.recent].reverse().map((r, i) => (
+              <p key={i}>
+                {r.day} ·{" "}
+                {lessons.find((l) => l.id === r.lesson)?.title ?? r.lesson} ·{" "}
+                {r.independent ? "Independent" : "Guided"} · {r.accuracy}% ·{" "}
+                {r.wpm} WPM
+              </p>
+            ))}
+          </details>
+        </section>
+      )}
+    </section>
+  );
+}

@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SkillDashboard } from "@/components/SkillDashboard";
+import { reliableSaves } from "@/lib/submissions";
+import type { Dashboard } from "@/lib/dashboard";
+import type { Lesson } from "@/types/lesson";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { AccountPanel } from "@/components/AccountPanel";
@@ -13,9 +17,27 @@ export default function ProfilePage() {
   const userId = user?.id;
   const [profile, setProfile] = useState<{
     id: string;
+    lessons?: Lesson[];
     stats?: LessonStats;
   }>();
   const router = useRouter();
+  const [report, setReport] = useState<{ id: string; data?: Dashboard }>();
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!reliableSaves || authLoading || !userId) return;
+    let active = true;
+    api.dashboard(userId).then(
+      (data) => {
+        if (active) setReport({ id: userId, data });
+      },
+      () => {
+        if (active) setReport({ id: userId });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [userId, authLoading, retry]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -30,6 +52,7 @@ export default function ProfilePage() {
         const completed = new Set(progress.completed_lessons);
         setProfile({
           id: userId,
+          lessons,
           stats: {
             completedCount: lessons.filter((lesson) => completed.has(lesson.id))
               .length,
@@ -68,10 +91,34 @@ export default function ProfilePage() {
           </div>
         </>
       ) : (
-        <ProfileSummary
-          name={user?.email?.split("@")[0]}
-          stats={profile.stats}
-        />
+        <>
+          <ProfileSummary
+            name={user?.email?.split("@")[0]}
+            stats={profile.stats}
+          />
+          {reliableSaves &&
+            (report?.id !== userId ? (
+              <p role="status">Loading key progress…</p>
+            ) : report.data ? (
+              <SkillDashboard
+                data={report.data}
+                lessons={profile.lessons ?? []}
+              />
+            ) : (
+              <div role="alert">
+                Key progress is unavailable.{" "}
+                <button
+                  className="plain-button"
+                  onClick={() => {
+                    setReport(undefined);
+                    setRetry((n) => n + 1);
+                  }}
+                >
+                  Retry key progress
+                </button>
+              </div>
+            ))}
+        </>
       )}
     </AccountPanel>
   );
