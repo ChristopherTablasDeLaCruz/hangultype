@@ -1,6 +1,6 @@
 # HangulType delivery progress
 
-**M1 is in validation. M2 and the first M3 features are ready for staging checks.** The 150-lesson candidate is available in the local guest preview. M2 saves are implemented behind a flag. The public catalog and default save path remain unchanged.
+**M1 is in validation. M2, M3 and the M4 daily review loop are implemented locally.** The 150-lesson candidate is available in the local guest preview. M2 saves are implemented behind a flag. The public catalog and default save path remain unchanged.
 
 This tracker uses the milestone and feature IDs from the product and backend design draft. A feature that works locally can still have release checks open.
 
@@ -31,7 +31,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - F08 My Stats shows completion by phase and leaves averages blank before the first score. Explore the [local sample dashboard](http://127.0.0.1:3000/profile/demo) with 24 synthetic attempts. The signed-in view adds an interactive keyboard, independent sample counts, targeted lesson links and speed or accuracy history when v2 saves are enabled. A separate retry keeps summary stats available if the dashboard request fails.
 
-- B08 `GET /v2/me/dashboard` replays paginated, owner-scoped attempts and returns stroke evidence plus the last ten eligible lesson results. Apply migration 001 first. Optional index 003 runs outside a transaction. Profile full-history query cost before general rollout.
+- B08 `GET /v2/me/dashboard` replays paginated, owner-scoped attempts and returns stroke evidence plus the last ten eligible lesson results. Apply migrations 001 and 004 first. The staging report checks both activity storage and the replay view. Optional index 003 runs outside a transaction. Profile full-history query cost before general rollout.
 
 - B05 [stroke-v1](server/app/mastery.py) rebuilds key levels from verified v2 facts in save order. Each key uses its latest 20 attempts with attributable observations. A missing key means no evidence. No lesson completion or historical average grants mastery.
 - Proficiency requires 20 observations in two or more attempts with 90% accuracy. Mastery also requires 20 independent observations at 95% across three or more attempts on two UTC practice days. Days use reported completion time. Two consecutive weak results below the qualifying level can lower the current level one step. The best level remains visible.

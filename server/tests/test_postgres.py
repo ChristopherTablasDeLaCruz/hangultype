@@ -178,8 +178,18 @@ def verify_staging_review(db):
         assert db.execute(report).fetchall() == []
         db.execute("grant insert(submission) on attempts to authenticated")
         db.execute("grant usage on schema curriculum to anon")
+        db.execute("grant select(submission) on practice_facts to anon")
+        db.execute("grant update on activity_attempts to authenticated")
+        db.execute(
+            "grant execute on function record_activity(uuid,jsonb,boolean) to anon"
+        )
+        db.execute("revoke insert on activity_attempts from service_role")
         assert db.execute(report).fetchall() == [
+            ("Service role missing insert on public.activity_attempts",),
             ("anon can access curriculum staging",),
+            ("anon can access public.practice_facts",),
+            ("anon can execute record_activity",),
+            ("authenticated can access public.activity_attempts",),
             ("authenticated has direct attempt write privileges",),
         ]
 

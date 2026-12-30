@@ -43,6 +43,8 @@ Only the result screen animates the monkeys. Finishing a full lesson also trigge
 - **Cloud Sync** - Progress saved to Supabase
 - **Learning path** - Browse lessons by unit, resume the first unfinished activity and adjust key and finger hints during practice. See the [v2 preview and migration guide](curriculum/README.md).
 - **User Profiles** - Track completed lessons and view aggregated stats
+- **Timed assessments** use four fixed passages at `/assessments`. The clock starts with input. Each five required strokes count as one word. Corrections cost time. Eligible records are tracked separately for each passage.
+- **Daily review** in My Stats recommends up to three exercises using previously observed keys. Independent, accurate reviews extend the interval. Try the guest example at `/profile/demo` in the local preview. See the [migration order and save flag](curriculum/README.md).
 - **Personal review** - After a lesson, practice up to six of your most missed Hangul characters twice. Review runs stay in memory and do not change cloud stats.
 
 ### How practice is scored
@@ -52,7 +54,7 @@ Select Korean 2-Set in your operating system. Type the highlighted line, includi
 - **Accuracy** starts at 100%. Each new two-set stroke counts as an attempt. Incorrect strokes count immediately. Backspace and navigation keys add no attempts. For a target of `ㅗ`, typing `h`, deleting it and typing `ㅗ` yields 50% accuracy. A shifted letter counts once. A compound such as `ㅘ` counts as two strokes.
 - **Done** tracks matching strokes from the start of each line. The last percent requires a committed match. A temporary `한` while composing `하나` is valid progress.
 - **WPM** uses five attempted strokes per word, timed from first input through completion. These are estimates from input changes, including on mobile. IMEs can group or replace strokes. Historical attempts retain their original backspace-based scores.
-- **Saving** is for signed-in lessons. Guest practice, warm-ups, review, detected pastes and drops, and runs shorter than 10 ms do not submit scores. Wait for confirmation before leaving. If confirmation fails, check My Stats before retrying. The default legacy endpoint has no offline queue. The optional [v2 save flow](curriculum/README.md) retries signed-in summaries with a stable submission ID. The API excludes attempts at or above 250 rounded WPM from progress. This is a plausibility check on client-supplied numbers and cannot prove that a lesson was typed.
+- **Saving** requires sign-in. Assessments and daily reviews also require the v2 flag. Guest practice, warm-ups, immediate missed-character reviews, detected pastes and drops, and runs shorter than 10 ms do not submit scores. Wait for confirmation before leaving. If confirmation fails, check My Stats before retrying. The default legacy endpoint has no offline queue. The optional [v2 save flow](curriculum/README.md) retries signed-in summaries with a stable submission ID. The API excludes attempts at or above 250 rounded WPM from progress. This is a plausibility check on client-supplied numbers and cannot prove that a lesson was typed.
 
 ## Tech Stack
 
