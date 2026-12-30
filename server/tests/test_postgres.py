@@ -91,6 +91,7 @@ def test_atomic_receipts():
             "select count(*) from attempts where submission is not null"
         ).fetchone() == (2,)
         verify_api_retry(db, payload)
+        verify_staging_review(db)
         db.execute("update lessons set content_json='{}'")
         assert submit(user) == receipts[0]
 
@@ -163,3 +164,19 @@ def verify_api_retry(db, payload):
         ).fetchone() == (1,)
     finally:
         del app.dependency_overrides[get_supabase]
+
+
+def verify_staging_review(db):
+    report = Path("checks/staging.sql").read_text()
+    assert db.execute(report).fetchall() == [
+        ("Row security disabled on public.attempts",)
+    ]
+    with db.transaction(force_rollback=True):
+        db.execute("alter table attempts enable row level security")
+        assert db.execute(report).fetchall() == []
+        db.execute("grant insert(submission) on attempts to authenticated")
+        db.execute("grant usage on schema curriculum to anon")
+        assert db.execute(report).fetchall() == [
+            ("anon can access curriculum staging",),
+            ("authenticated has direct attempt write privileges",),
+        ]

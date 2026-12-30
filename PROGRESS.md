@@ -13,7 +13,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 | F03 | [Unit path](client/src/utils/typing/path.ts) uses unit titles, completion counts and a next activity even when progress is unavailable. | Check real account histories against the revised catalog. Distinguish mastery from completion once M3 has evidence. |
 | F04 | Keyboard setup, home row, transparent moving hands, finger directions and both Shift keys | Observe first-time learners and verify guidance with assistive technology and mobile keyboards. |
 | F05 | Beginner observation protocol in the rollout guide | Run consented sessions. Record how many beginners enable Korean input, finish lesson one and find the next activity without coaching. |
-| B01 | Separate curriculum, staging and submission modules, [additive SQL migrations](server/migrations/) and rollback guidance | Review the actual schema, grants, row policies, backups and recovery plan in staging. |
+| B01 | Separate curriculum, staging and submission modules, [additive SQL migrations](server/migrations/) [read-only staging privilege report](server/checks/staging.sql) and rollback guidance | Review the actual schema, grants, row policies, backups and recovery plan in staging. |
 | B04 | [CI configuration](.github/workflows/ci.yml) checks curriculum, types, lint, formatting, coverage and disposable PostgreSQL tests. | Confirm hosted CI and add end-to-end browser coverage for sign-in, navigation and retry. |
 
 ## M2 · Reliable learning data
@@ -45,6 +45,6 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## Verification for candidate v2-candidate.3
 
-- The exhaustive client run passed 302 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. Native IME testing is still open.
+- The exhaustive client run passed 302 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. In the sample dashboard, selecting ㄲ displayed 32 of 40 correct, switching to Speed showed WPM, and its practice link opened 2.3.1 with focus on the input. Native IME testing is still open.
 - The local backend run passed 74 tests with 90.68% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Hosted Supabase policies still need verification.
 - The client build, TypeScript, ESLint, curriculum manifest, Ruff and mypy checks passed. [Reproduction and rollout instructions](curriculum/README.md) include the optional exhaustive run.
