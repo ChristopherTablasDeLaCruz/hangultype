@@ -4,7 +4,7 @@ export function splitTextIntoLines(
 ): string[] {
   if (text.includes(" ")) {
     const chars = text.split(" ");
-    const isShortTokenDrill = chars.every(char => char.length <= 3);
+    const isShortTokenDrill = chars.every((char) => char.length <= 3);
 
     if (isShortTokenDrill) {
       const lines: string[] = [];
@@ -31,7 +31,8 @@ export function splitTextIntoLines(
     return [text];
   }
 
-  const sentences = text.split(/([.!?]\s*)/);
+  // Split only at a gap. A quotation like 좋아요!"라고 must stay together.
+  const sentences = text.split(/([.!?]\s+)/);
   const lines: string[] = [];
   let currentLine = "";
 
