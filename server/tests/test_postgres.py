@@ -40,6 +40,7 @@ def test_atomic_receipts():
         """)
         db.execute(Path("migrations/001_submissions.sql").read_text())
         db.execute(Path("migrations/003_dashboard.sql").read_text())
+        db.execute(Path("migrations/004_activities.sql").read_text())
         assert db.execute(
             "select count(*) from attempts where submission is null"
         ).fetchone() == (1,)
@@ -91,6 +92,7 @@ def test_atomic_receipts():
             "select count(*) from attempts where submission is not null"
         ).fetchone() == (2,)
         verify_api_retry(db, payload)
+        verify_activity(db, user, payload)
         verify_staging_review(db)
         db.execute("update lessons set content_json='{}'")
         assert submit(user) == receipts[0]
@@ -180,3 +182,28 @@ def verify_staging_review(db):
             ("anon can access curriculum staging",),
             ("authenticated has direct attempt write privileges",),
         ]
+
+
+def verify_activity(db, user, payload):
+    for role in ["anon", "authenticated"]:
+        assert db.execute(
+            "select has_table_privilege(%s,'public.practice_facts','select'),has_function_privilege(%s,'public.record_activity(uuid,jsonb,boolean)','execute')",
+            (role, role),
+        ).fetchone() == (False, False)
+    with db.transaction():
+        db.execute("set local role service_role")
+
+        def save(body):
+            return db.execute(
+                "select public.record_activity(%s,%s,true)", (user, Jsonb(body))
+            ).fetchone()[0]
+
+        body = dict(payload, mode="assessment", client_submission_id=str(uuid4()))
+        assert save(body) == save(body)
+        assert save(dict(body, mode="adaptive"))["status"] == "conflict"
+        assert db.execute(
+            "select count(*) from public.practice_facts where user_id=%s", (user,)
+        ).fetchone() == (2,)
+        assert db.execute(
+            "select count(*) from public.attempts where user_id=%s", (user,)
+        ).fetchone() == (1,)

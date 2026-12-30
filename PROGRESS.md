@@ -26,6 +26,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## M3 · Mastery and measurement
 
+- F07 Migration 004 adds owner-scoped activity receipts and a service-only replay view. Apply it after 001 before deploying the new dashboard API. Assessments and adaptive reviews do not count as completed lessons.
+
 - F08 My Stats shows completion by phase and leaves averages blank before the first score. Explore the [local sample dashboard](http://127.0.0.1:3000/profile/demo) with 24 synthetic attempts. The signed-in view adds an interactive keyboard, independent sample counts, targeted lesson links and speed or accuracy history when v2 saves are enabled. A separate retry keeps summary stats available if the dashboard request fails.
 
 - B08 `GET /v2/me/dashboard` replays paginated, owner-scoped attempts and returns stroke evidence plus the last ten eligible lesson results. Apply migration 001 first. Optional index 003 runs outside a transaction. Profile full-history query cost before general rollout.
