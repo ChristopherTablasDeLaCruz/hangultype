@@ -128,3 +128,15 @@ export function practiceFor(key: string, lessons: Lesson[]) {
     ) ?? lessons.find((l) => describeLine(l.targetText).strokes.includes(key))
   );
 }
+
+export function recentResults(
+  rows: Dashboard["recent"],
+  help: string,
+  lesson: string,
+) {
+  return rows.filter(
+    (row) =>
+      (help === "all" || row.independent === (help === "independent")) &&
+      (!lesson || row.lesson === lesson),
+  );
+}

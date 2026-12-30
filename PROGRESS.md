@@ -41,7 +41,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 | Milestone | Remaining work |
 | --- | --- |
-| M3 · Measurement | F06 supports full, keys-only, on-request and off. Opening Keyboard Help counts as guidance. On-request and off display independent status. Optional fading switches from hands to keys to requests in thirds. The attempt stays guided. Assessments lock hints off. Timed assessments and records (F07) are implemented at `/assessments`. Guests can practice without saving. Validate the passage bank and cutoffs with learners. Add analytics filters (B08, F08). |
+| M3 · Measurement | F06 supports full, keys-only, on-request and off. Opening Keyboard Help counts as guidance. On-request and off display independent status. Optional fading switches from hands to keys to requests in thirds. The attempt stays guided. Assessments lock hints off. Timed assessments and records (F07) are implemented at `/assessments`. Guests can practice without saving. Validate the passage bank and cutoffs with learners. Recent charts filter by lesson and help level. Longer time windows and assessment calibration remain open. |
 | M4 · Personalized practice | Build adaptive drills (B06), scheduled review (B07) and a persistent feedback loop. Measure learning outcomes and service performance (B08–B10). Current missed-character review lasts one session. |
 | M5 · Access and engagement | Prioritize guest history and opt-in merge, bilingual UI, rewards, goals, placement and free or story typing (F09–F14) using learner feedback. Finish deployment and load-test work (B10). |
 | M6 · Classroom pilot | Confirm partner need and privacy requirements before building roles, assignments, reporting and personalized classroom activities (C01–C04). |

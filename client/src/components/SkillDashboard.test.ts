@@ -1,3 +1,4 @@
+import { recentResults } from "@/lib/dashboard";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { it, expect } from "vitest";
@@ -56,4 +57,17 @@ it("chooses an observed weak key and shows the evidence behind the practice link
   expect(html).toContain("90% accuracy");
   expect(html).toContain("12 WPM");
   expect(html).toContain("Practice · Vowels");
+});
+
+it("compares the same lesson and help level without inventing empty scores", () => {
+  const row = {
+    lesson: "one",
+    day: "2026-12-01",
+    wpm: 12,
+    accuracy: 90,
+    independent: true,
+  };
+  const rows = [row, { ...row, lesson: "two" }, { ...row, independent: false }];
+  expect(recentResults(rows, "independent", "one")).toEqual([row]);
+  expect(recentResults(rows, "guided", "two")).toEqual([]);
 });

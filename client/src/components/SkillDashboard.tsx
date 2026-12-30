@@ -3,7 +3,12 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Lesson } from "@/types/lesson";
 import { keyName } from "@/utils/korean/keys";
-import { priority, practiceFor, type Dashboard } from "@/lib/dashboard";
+import {
+  recentResults,
+  priority,
+  practiceFor,
+  type Dashboard,
+} from "@/lib/dashboard";
 
 const rows = [
   "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ",
@@ -28,6 +33,9 @@ export function SkillDashboard({
 }) {
   const [picked, pick] = useState<string>();
   const [metric, setMetric] = useState<"accuracy" | "wpm">("accuracy");
+  const [help, setHelp] = useState("all");
+  const [lessonFilter, setLessonFilter] = useState("");
+  const recent = recentResults(data.recent, help, lessonFilter);
   const first = priority(data);
   const active = picked ?? first ?? "ㅏ";
   const skill = data.skills[active];
@@ -36,7 +44,7 @@ export function SkillDashboard({
   const other = keys.filter((k) => !rows.join("").includes(k));
   const solo = skill?.independent;
   const max =
-    metric === "accuracy" ? 100 : Math.max(1, ...data.recent.map((r) => r.wpm));
+    metric === "accuracy" ? 100 : Math.max(1, ...recent.map((r) => r.wpm));
   const unit = metric === "accuracy" ? "%" : " WPM";
   function tile(key: string) {
     const current = data.skills[key];
@@ -176,59 +184,99 @@ export function SkillDashboard({
       {data.recent.length > 0 && (
         <section className="trend">
           <h2>Recent practice</h2>
-          <p>In save order, including retries. Lesson difficulty varies.</p>
-          <div className="metric">
-            {(["accuracy", "wpm"] as const).map((m) => (
-              <button
-                className="btn light"
-                key={m}
-                aria-pressed={m === metric}
-                onClick={() => setMetric(m)}
-              >
-                {m === "accuracy" ? "Accuracy" : "Speed"}
-              </button>
-            ))}
-          </div>
-          <ol>
-            {data.recent.map((r, i) => (
-              <li
-                key={i}
-                title={
-                  r.day +
-                  " · " +
-                  r.lesson +
-                  " · " +
-                  (r.independent ? "Independent" : "Guided")
-                }
-              >
-                <span className="sr-only">
-                  {r.day} · {r.lesson} ·{" "}
-                  {r.independent ? "Independent" : "Guided"}
-                </span>
-                <b>
-                  {r[metric]}
-                  {metric === "accuracy" ? "%" : ""}
-                </b>
-                <div style={{ height: (100 * r[metric]) / max + "px" }} />
-                <small>{i + 1}</small>
-              </li>
-            ))}
-          </ol>
           <p>
-            Latest · {data.recent.at(-1)?.[metric]}
-            {unit}
+            Last {data.recent.length} lesson attempts in save order. Compare the
+            same lesson and hint setting.
           </p>
-          <details>
-            <summary>View practice history</summary>
-            {[...data.recent].reverse().map((r, i) => (
-              <p key={i}>
-                {r.day} ·{" "}
-                {lessons.find((l) => l.id === r.lesson)?.title ?? r.lesson} ·{" "}
-                {r.independent ? "Independent" : "Guided"} · {r.accuracy}% ·{" "}
-                {r.wpm} WPM
+          <div className="flex gap-3 flex-wrap my-3">
+            <label>
+              Guidance{" "}
+              <select
+                value={help}
+                onChange={(e) => setHelp(e.target.value)}
+                className="p-2 rounded-lg border"
+              >
+                <option value="all">All attempts</option>
+                <option value="independent">Independent</option>
+                <option value="guided">Guided</option>
+              </select>
+            </label>
+            <label>
+              Lesson{" "}
+              <select
+                value={lessonFilter}
+                onChange={(e) => setLessonFilter(e.target.value)}
+                className="max-w-full p-2 rounded-lg border"
+              >
+                <option value="">All lessons</option>
+                {[...new Set(data.recent.map((row) => row.lesson))].map(
+                  (id) => (
+                    <option key={id} value={id}>
+                      {lessons.find((l) => l.id === id)?.title ?? id}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+          </div>
+          {recent.length === 0 ? (
+            <p role="status">No matching attempts in this window.</p>
+          ) : (
+            <>
+              <div className="metric">
+                {(["accuracy", "wpm"] as const).map((m) => (
+                  <button
+                    className="btn light"
+                    key={m}
+                    aria-pressed={m === metric}
+                    onClick={() => setMetric(m)}
+                  >
+                    {m === "accuracy" ? "Accuracy" : "Speed"}
+                  </button>
+                ))}
+              </div>
+              <ol>
+                {recent.map((r, i) => (
+                  <li
+                    key={i}
+                    title={
+                      r.day +
+                      " · " +
+                      r.lesson +
+                      " · " +
+                      (r.independent ? "Independent" : "Guided")
+                    }
+                  >
+                    <span className="sr-only">
+                      {r.day} · {r.lesson} ·{" "}
+                      {r.independent ? "Independent" : "Guided"}
+                    </span>
+                    <b>
+                      {r[metric]}
+                      {metric === "accuracy" ? "%" : ""}
+                    </b>
+                    <div style={{ height: (100 * r[metric]) / max + "px" }} />
+                    <small>{i + 1}</small>
+                  </li>
+                ))}
+              </ol>
+              <p>
+                Latest · {recent.at(-1)?.[metric]}
+                {unit}
               </p>
-            ))}
-          </details>
+              <details>
+                <summary>View practice history</summary>
+                {[...recent].reverse().map((r, i) => (
+                  <p key={i}>
+                    {r.day} ·{" "}
+                    {lessons.find((l) => l.id === r.lesson)?.title ?? r.lesson}{" "}
+                    · {r.independent ? "Independent" : "Guided"} · {r.accuracy}%
+                    · {r.wpm} WPM
+                  </p>
+                ))}
+              </details>
+            </>
+          )}
         </section>
       )}
     </section>
