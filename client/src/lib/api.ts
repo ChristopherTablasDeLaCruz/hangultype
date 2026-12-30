@@ -1,3 +1,4 @@
+import { parseDashboard, type Dashboard } from "./dashboard";
 import { DBLesson, Lesson } from "@/types/lesson";
 import { createClient } from "@/utils/supabase/client";
 import { normalizeHangul } from "@/utils/korean/decomposition";
@@ -84,6 +85,13 @@ interface Progress {
 }
 
 export const api = {
+  async dashboard(userId: string) {
+    return parseDashboard(
+      await fetchJSON<Dashboard>("/v2/me/dashboard", {
+        headers: await authHeaders(userId),
+      }),
+    );
+  },
   async getLessons(): Promise<Lesson[]> {
     const rows = await fetchJSON<DBLesson[]>("/lessons");
     return rows.map(mapLesson);

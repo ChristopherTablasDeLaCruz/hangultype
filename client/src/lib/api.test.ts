@@ -152,18 +152,30 @@ it("requires a matching v2 receipt and never falls back to an unkeyed save", asy
   session.mockResolvedValue({
     data: { session: { user: { id: "user" }, access_token: "test" } },
   });
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json({
-        status: "success",
-        data: { verified: true, client_submission_id: "other" },
-      }),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json({
+      status: "success",
+      data: { verified: true, client_submission_id: "other" },
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   await expect(
     api.submitAttempt("user", { ...payload, client_submission_id: "original" }),
   ).rejects.toThrow("Invalid save confirmation");
   expect(fetch).toHaveBeenCalledOnce();
   expect(fetch.mock.calls[0][0]).toMatch(/\/v2\/attempts$/);
+});
+
+it("loads only the active account's dashboard and rejects incomplete evidence", async () => {
+  session.mockResolvedValue({
+    data: { session: { user: { id: "owner" }, access_token: "abc" } },
+  });
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(Response.json({ version: "stroke-v1", skills: {} }));
+  vi.stubGlobal("fetch", fetch);
+  await expect(api.dashboard("other")).rejects.toThrow("Session changed");
+  expect(fetch).not.toHaveBeenCalled();
+  await expect(api.dashboard("owner")).rejects.toThrow("Invalid dashboard");
+  expect(fetch.mock.calls[0][0]).toMatch(/\/v2\/me\/dashboard$/);
 });
