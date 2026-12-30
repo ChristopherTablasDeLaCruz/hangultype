@@ -16,6 +16,7 @@ interface CompletionProps {
   review: string[];
   onReview: () => void;
   reviewing: boolean;
+  story?: boolean;
   warmup?: boolean;
   lines?: number;
 }
@@ -40,6 +41,7 @@ export function CompletionModal({
   review,
   onReview,
   reviewing,
+  story,
   warmup = false,
   lines = 1,
 }: CompletionProps) {
@@ -66,7 +68,9 @@ export function CompletionModal({
                 ? "Review complete"
                 : warmup
                   ? "Warm-up complete"
-                  : "Lesson complete"}
+                  : story
+                    ? "Story complete"
+                    : "Lesson complete"}
         </h2>
         {activity === "assessment" && (
           <>
@@ -107,6 +111,11 @@ export function CompletionModal({
           </div>
         )}
         <div className="actions">
+          {story && (
+            <Link href="/write" className="btn">
+              More stories
+            </Link>
+          )}
           {activity && signedIn && (
             <Link
               className="btn"
@@ -146,7 +155,9 @@ export function CompletionModal({
               ? "Retry activity"
               : warmup
                 ? "Retry warm-up"
-                : "Retry lesson"}
+                : story
+                  ? "Retry story"
+                  : "Retry lesson"}
           </button>
           <Link href="/lessons" className="plain-button">
             All lessons

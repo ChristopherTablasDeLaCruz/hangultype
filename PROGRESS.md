@@ -51,6 +51,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - F09 [Guest progress](client/src/app/guest/page.tsx) is opt-in and local. The latest lesson summary per ID drives resume and unit counts. Guests can erase scores and turn off saving. No typed text, automatic account import or signed-in guest score display. Sample stats live here in preview. Account merge remains open.
 
+- F14 [Writing practice](client/src/app/write/page.tsx) offers three original stories using lesson guidance and an in-memory free typing pad. Neither sends attempts or saves a guest score. The pad keeps its draft when switching modes on the page.
+
 ## Remaining milestone checks
 
 | Milestone | Remaining work |

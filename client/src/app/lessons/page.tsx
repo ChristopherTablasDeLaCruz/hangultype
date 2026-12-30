@@ -256,6 +256,9 @@ export default function LessonsPage() {
                     Daily review <Icon name="arrow" />
                   </Link>
                 )}
+                <Link href="/write">
+                  Stories &amp; free typing <Icon name="arrow" />
+                </Link>
                 <Link href="/assessments">
                   Timed assessments <Icon name="arrow" />
                 </Link>

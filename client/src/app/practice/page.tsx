@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Garden, GardenHeader } from "@/components/Garden";
+import { stories } from "@/utils/typing/stories";
 import { getWarmup } from "@/utils/typing/warmups";
 import Link from "next/link";
 import {
@@ -38,6 +39,7 @@ interface SessionProps {
   lesson: Lesson;
   next?: Lesson;
   warmup?: boolean;
+  story?: boolean;
   userId?: string;
 }
 
@@ -91,6 +93,7 @@ function PracticeRun({
   lesson,
   next,
   warmup = false,
+  story = false,
   userId,
   review,
   restart,
@@ -149,8 +152,8 @@ function PracticeRun({
     lesson,
     mode,
     hintsUsed || guided,
-    review || warmup ? undefined : userId,
-    !review && !warmup && !userId,
+    review || warmup || story ? undefined : userId,
+    !review && !warmup && !story && !userId,
   );
   const commit = run.line.complete && run.composing;
   const missed = useMemo(
@@ -182,6 +185,7 @@ function PracticeRun({
         {intro ? (
           <LessonIntro
             lesson={lesson}
+            story={story}
             warmup={warmup}
             mode={preference}
             change={timed ? undefined : changeHints}
@@ -197,11 +201,14 @@ function PracticeRun({
             status={
               review
                 ? "Practice only · Your lesson stats are unchanged."
-                : warmup
-                  ? "Warm-ups don’t change your stats."
-                  : stats.status
+                : story
+                  ? "Story practice · No score saved."
+                  : warmup
+                    ? "Warm-ups don’t change your stats."
+                    : stats.status
             }
             onTryAgain={() => restart("")}
+            story={story}
             warmup={warmup}
             lines={lines.length}
             nextId={next?.id}
@@ -398,6 +405,20 @@ function Activity({ id }: { id: string }) {
 function PracticePageContent() {
   const id = useSearchParams().get("warmup");
   const task = useSearchParams().get("activity");
+  const storyId = useSearchParams().get("story");
+  if (storyId !== null) {
+    const story = stories.find((item) => item.id === storyId);
+    return story ? (
+      <LessonSession key={story.id} lesson={story} story />
+    ) : (
+      <AccountPanel>
+        <h1>Story unavailable</h1>
+        <Link href="/write" className="btn">
+          Choose a story
+        </Link>
+      </AccountPanel>
+    );
+  }
   if (task) return <Activity id={task} key={task} />;
   if (id === null) return <Curriculum />;
   const activity = getWarmup(id);

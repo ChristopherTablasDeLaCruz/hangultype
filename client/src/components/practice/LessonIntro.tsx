@@ -7,6 +7,7 @@ interface LessonIntroProps {
   lesson: Lesson;
   totalLines: number;
   onStart: () => void;
+  story?: boolean;
   warmup: boolean;
   firstStroke: string;
   mode?: HintMode;
@@ -17,6 +18,7 @@ export function LessonIntro({
   lesson,
   totalLines,
   onStart,
+  story,
   warmup,
   firstStroke,
   mode = "full",
@@ -33,7 +35,9 @@ export function LessonIntro({
             ? "Targeted review"
             : warmup
               ? "Quick warm-up"
-              : "Lesson " + lesson.id}{" "}
+              : story
+                ? "Story"
+                : "Lesson " + lesson.id}{" "}
         · {totalLines} {totalLines === 1 ? "line" : "lines"}
       </p>
       <h1 className="botanical-title">{lesson.title}</h1>
