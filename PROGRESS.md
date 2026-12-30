@@ -78,3 +78,4 @@ Rolling totals avoid recounting each window on every stroke update. A test compa
 - F03 Lessons opens the recommended stage and unit. Stage buttons filter the course, expandable units show completion, and a separate practice area holds warm-ups, assessments and review. Narrow layouts include a jump link.
 - F08 Assessment links keep passage names and lengths together. My Stats links focus their destinations after data loads. Review dates and actions reflow on narrow screens.
 - F02 Added a skip link, visible mobile navigation labels, stronger input focus and forced-color support. Verified stage selection and skip navigation by keyboard, review focus after loading, and guest layouts on wide and narrow screens. All 314 client tests, production build, lint and types passed. Screen-reader, native device and authenticated checks remain open.
+- F08 Moved the guest preview of sample stats beside progress and sign-in. More practice now contains only activities.

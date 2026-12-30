@@ -181,6 +181,15 @@ export default function LessonsPage() {
                       <Link className="underline" href="/login">
                         Sign in to save progress
                       </Link>
+                      {!user &&
+                        process.env.NEXT_PUBLIC_GUEST_PREVIEW === "true" && (
+                          <>
+                            {" · "}
+                            <Link href="/profile/demo" className="underline">
+                              Explore sample stats
+                            </Link>
+                          </>
+                        )}
                     </p>
                   ) : result?.completed ? (
                     <div className="course-progress">
@@ -237,11 +246,6 @@ export default function LessonsPage() {
                 <Link href="/assessments">
                   Timed assessments <Icon name="arrow" />
                 </Link>
-                {!user && process.env.NEXT_PUBLIC_GUEST_PREVIEW === "true" && (
-                  <Link href="/profile/demo">
-                    Explore sample stats <Icon name="arrow" />
-                  </Link>
-                )}
               </section>
             </aside>
           </div>
