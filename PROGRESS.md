@@ -59,3 +59,13 @@ This tracker uses the milestone and feature IDs from the product and backend des
 - The exhaustive client run passed 310 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. In the sample dashboard, selecting ㄲ displayed 32 of 40 correct, switching to Speed showed WPM, and its practice link opened 2.3.1 with focus on the input. The guest preview marked a 9.2-second passage practice only and opened the recommended ㅓ exercise with a J hint on request. These checks used simulated text input. Native IME testing is still open.
 - The local backend run passed 80 tests with 91.27% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Replaying a due drill and fixed assessment twice through the API produced two activity receipts, one schedule change and one record without adding lesson completions. Hosted Supabase policies still need verification.
 - The client build, TypeScript, ESLint, curriculum manifest, Ruff and mypy checks passed. [Reproduction and rollout instructions](curriculum/README.md) include the optional exhaustive run.
+
+## B08 · Local dashboard timings
+
+Run `python -m checks.dashboard` from `server` with development dependencies. The [benchmark](server/checks/dashboard.py) checks each response through FastAPI with synthetic lesson histories and in-memory pages. It discards one warm-up and measures 20 sequential requests per size. This excludes real authentication, database, network and concurrent load.
+
+| Attempts | Initial median | Initial p95 |
+| --- | ---: | ---: |
+| 24 | 7.4 ms | 8.8 ms |
+| 250 | 25.7 ms | 28.9 ms |
+| 1,000 | 91.0 ms | 95.9 ms |

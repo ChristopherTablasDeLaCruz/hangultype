@@ -32,12 +32,17 @@ def lessons():
 @app.get("/demo/dashboard")
 def sample_dashboard():
     """Synthetic attempts computed from public targets, isolated from saved scores."""
+    from .mastery import dashboard
+
+    return dashboard(sample_facts())
+
+
+def sample_facts():
     from collections import Counter
     from hashlib import sha256
     from uuid import UUID
 
     from .curriculum import strokes
-    from .mastery import dashboard
 
     catalog = {
         lesson["id"]: lesson["content_json"]["targetText"] for lesson in lessons()
@@ -79,4 +84,4 @@ def sample_dashboard():
                 ),
             )
         )
-    return dashboard(rows)
+    return rows
