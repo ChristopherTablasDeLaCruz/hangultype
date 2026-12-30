@@ -54,10 +54,16 @@ class TestDerivedMetrics:
     def test_half_wpm_rounds_up_like_client(self):
         assert make_attempt(total_keystrokes=41, end_time=25_000).wpm == 21
 
-    @pytest.mark.parametrize("fields", [
-        {"lesson_id": " "}, {"error_count": 101}, {"end_time": 1000.1},
-        {"end_time": 1_000_001_000}, {"total_keystrokes": 10**20},
-    ])
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"lesson_id": " "},
+            {"error_count": 101},
+            {"end_time": 1000.1},
+            {"end_time": 1_000_001_000},
+            {"total_keystrokes": 10**20},
+        ],
+    )
     def test_invalid_fields(self, fields):
         with pytest.raises(ValidationError):
             make_attempt(**fields)
