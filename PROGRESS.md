@@ -37,6 +37,10 @@ This tracker uses the milestone and feature IDs from the product and backend des
 - Proficiency requires 20 observations in two or more attempts with 90% accuracy. Mastery also requires 20 independent observations at 95% across three or more attempts on two UTC practice days. Days use reported completion time. Two consecutive weak results below the qualifying level can lower the current level one step. The best level remains visible.
 - These draft thresholds need learner validation. The current data supports strokes only. Compound blocks and assessments need separate evidence.
 
+## M4 · Personalized practice
+
+- B06 The versioned [drill bank](server/app/review_v1.json) covers every curriculum stroke. Drills use previously observed strokes plus spacing, rotate deterministically, limit each token to two repetitions and fit one practice line. Keep v1 immutable for replay.
+
 ## Later milestones
 
 | Milestone | Remaining work |
