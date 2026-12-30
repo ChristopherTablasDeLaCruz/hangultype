@@ -89,5 +89,76 @@ def test_atomic_receipts():
         assert db.execute(
             "select count(*) from attempts where submission is not null"
         ).fetchone() == (2,)
+        verify_api_retry(db, payload)
         db.execute("update lessons set content_json='{}'")
         assert submit(user) == receipts[0]
+
+
+def verify_api_retry(db, payload):
+    """Exercise FastAPI through the SQL transaction with simulated Supabase transport."""
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from fastapi.testclient import TestClient
+
+    from app.dependencies import get_supabase
+    from app.main import app
+
+    adapter = MagicMock()
+    owner = uuid4()
+    adapter.auth.get_user.return_value.user.id = str(owner)
+    adapter.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [
+        {"content_json": {"targetText": "아"}}
+    ]
+    receipts = []
+
+    def rpc(name, params):
+        assert name == "record_submission"
+
+        def execute():
+            receipt = db.execute(
+                "select record_submission(%s,%s,%s,%s)",
+                (
+                    params["p_user"],
+                    Jsonb(params["p_body"]),
+                    Jsonb(params["p_score"]),
+                    params["p_valid"],
+                ),
+            ).fetchone()[0]
+            receipts.append(receipt)
+            if len(receipts) == 1:
+                raise TimeoutError("response lost after commit")
+            return SimpleNamespace(data=receipt)
+
+        return SimpleNamespace(execute=execute)
+
+    adapter.rpc.side_effect = rpc
+    body = dict(
+        payload,
+        mode="lesson",
+        hint_mode="off",
+        hints_used=False,
+        mapping_version="two-set-v1",
+        scoring_version="attempted-v1",
+        start_time=1000,
+        end_time=2500,
+        total_keystrokes=2,
+        error_count=0,
+        unattributed={"correct": 1, "errors": 0},
+    )
+    app.dependency_overrides[get_supabase] = lambda: adapter
+    try:
+        with TestClient(app, headers={"Authorization": "Bearer test"}) as client:
+            assert client.post("/v2/attempts", json=body).status_code == 503
+            assert client.post("/v2/attempts", json=body).json()["data"] == receipts[0]
+            assert (
+                client.post(
+                    "/v2/attempts", json=dict(body, hints_used=True)
+                ).status_code
+                == 409
+            )
+        assert db.execute(
+            "select count(*) from attempts where user_id=%s", (owner,)
+        ).fetchone() == (1,)
+    finally:
+        del app.dependency_overrides[get_supabase]

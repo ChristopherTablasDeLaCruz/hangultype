@@ -36,5 +36,5 @@ This tracker uses the milestone and feature IDs from the product and backend des
 ## Verification for candidate v2-candidate.3
 
 - The exhaustive client run passed 298 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. Native IME testing is still open.
-- The local backend run passed 61 tests with 87.29% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. Hosted Supabase policies still need verification.
+- The local backend run passed 66 tests with 88.81% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Hosted Supabase policies still need verification.
 - The client build, TypeScript, ESLint, curriculum manifest, Ruff and mypy checks passed. [Reproduction and rollout instructions](curriculum/README.md) include the optional exhaustive run.
