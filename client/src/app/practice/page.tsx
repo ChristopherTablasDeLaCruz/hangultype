@@ -5,7 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { Garden, GardenHeader } from "@/components/Garden";
 import { getWarmup } from "@/utils/typing/warmups";
 import Link from "next/link";
-import { HintMode, HintSettings } from "@/components/practice/Hints";
+import {
+  GuidanceStatus,
+  HintMode,
+  HintSettings,
+} from "@/components/practice/Hints";
 import KoreanKeyboard from "@/components/KoreanKeyboard";
 import { CharacterDisplay } from "@/components/practice/CharacterDisplay";
 import { LessonIntro } from "@/components/practice/LessonIntro";
@@ -142,7 +146,12 @@ function PracticeRun({
   const typing = !intro && !finished;
   return (
     <div className="garden-page">
-      <GardenHeader onHelpDismiss={() => inputRef.current?.focus()} />
+      <GardenHeader
+        onHelpDismiss={() => {
+          if (!finished) setHintsUsed(true);
+          inputRef.current?.focus();
+        }}
+      />
       <main className={typing ? "practice" : "activity"}>
         {!typing && <Garden celebrate={finished} />}
         {finished && (
@@ -287,6 +296,9 @@ function PracticeRun({
                 Resume typing
               </button>
             </div>
+            {!review && !warmup && (
+              <GuidanceStatus mode={mode} used={hintsUsed || guided} />
+            )}
             {index > 0 && (
               <p className="note mt-4 break-all">
                 Previous ·{" "}

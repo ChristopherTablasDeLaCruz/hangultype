@@ -1,3 +1,4 @@
+import { GuidanceStatus } from "./Hints";
 import { LessonIntro } from "./LessonIntro";
 import { KeyboardWarning } from "./KeyboardWarning";
 import { createElement } from "react";
@@ -284,4 +285,17 @@ describe("recovering a separated final vowel in lesson 2.3.1", () => {
     expect(guidance.keys).toEqual(["shift"]);
     expect(guidance.message).toContain("Shift + P");
   });
+});
+
+it("keeps prior help visible when a learner switches to independent practice", () => {
+  for (const mode of ["request", "off"] as const) {
+    expect(
+      renderToStaticMarkup(createElement(GuidanceStatus, { mode, used: true })),
+    ).toContain("Guided attempt");
+    expect(
+      renderToStaticMarkup(
+        createElement(GuidanceStatus, { mode, used: false }),
+      ),
+    ).toContain("Independent practice");
+  }
 });

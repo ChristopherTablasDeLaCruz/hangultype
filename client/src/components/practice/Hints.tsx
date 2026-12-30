@@ -50,3 +50,20 @@ export function HomeRow() {
     </details>
   );
 }
+
+export function GuidanceStatus({
+  mode,
+  used,
+}: {
+  mode: HintMode;
+  used: boolean;
+}) {
+  if (mode === "full" || mode === "keys") return null;
+  return (
+    <p className="note text-center" role="status">
+      {used
+        ? "Guided attempt · You’ve seen help. Start a new attempt with hints off for independent practice."
+        : "Independent practice · Using a hint or Keyboard help makes this attempt guided."}
+    </p>
+  );
+}

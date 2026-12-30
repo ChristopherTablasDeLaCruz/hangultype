@@ -38,13 +38,13 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 | Milestone | Remaining work |
 | --- | --- |
-| M3 · Measurement | F06 already supports full, keys-only, on-request and off. Add fading and independent assessment eligibility. Build timed assessments and records (F07). Add analytics filters (B08, F08). |
+| M3 · Measurement | F06 supports full, keys-only, on-request and off. Opening Keyboard Help counts as guidance. On-request and off display independent status. Add fading and independent assessment eligibility. Build timed assessments and records (F07). Add analytics filters (B08, F08). |
 | M4 · Personalized practice | Build adaptive drills (B06), scheduled review (B07) and a persistent feedback loop. Measure learning outcomes and service performance (B08–B10). Current missed-character review lasts one session. |
 | M5 · Access and engagement | Prioritize guest history and opt-in merge, bilingual UI, rewards, goals, placement and free or story typing (F09–F14) using learner feedback. Finish deployment and load-test work (B10). |
 | M6 · Classroom pilot | Confirm partner need and privacy requirements before building roles, assignments, reporting and personalized classroom activities (C01–C04). |
 
 ## Verification for candidate v2-candidate.3
 
-- The exhaustive client run passed 302 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. In the sample dashboard, selecting ㄲ displayed 32 of 40 correct, switching to Speed showed WPM, and its practice link opened 2.3.1 with focus on the input. Native IME testing is still open.
+- The exhaustive client run passed 303 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. In the sample dashboard, selecting ㄲ displayed 32 of 40 correct, switching to Speed showed WPM, and its practice link opened 2.3.1 with focus on the input. Native IME testing is still open.
 - The local backend run passed 74 tests with 90.68% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Hosted Supabase policies still need verification.
 - The client build, TypeScript, ESLint, curriculum manifest, Ruff and mypy checks passed. [Reproduction and rollout instructions](curriculum/README.md) include the optional exhaustive run.
