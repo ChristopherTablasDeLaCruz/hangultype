@@ -158,3 +158,55 @@
   width: 100%;
   margin: 0;
 }
+.daily-review {
+  scroll-margin-top: 7rem;
+  background: #eaf4df;
+  border-radius: 1.4rem;
+  padding: clamp(0.85rem, 3vw, 1.6rem);
+  margin-bottom: 1.5rem;
+}
+.daily-review ul {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+.daily-review li a {
+  display: flex;
+  background: #fffef8;
+  border-radius: 1rem;
+  padding: 0.8rem;
+  align-items: center;
+  gap: 0.85rem;
+  box-shadow: 0 2px #204b3026;
+  font-size: 1rem;
+}
+.daily-review li a:hover {
+  box-shadow: 0 0 0 2px var(--green);
+}
+.daily-review small {
+  display: block;
+  font-size: 0.9rem;
+}
+.daily-review .review-symbol {
+  display: grid;
+  place-items: center;
+  background: #ffebbc;
+  border-radius: 0.7rem;
+  font-size: 1.55rem;
+  font-weight: 800;
+  min-width: 2.7rem;
+  min-height: 2.7rem;
+}
+.daily-review li a > span:last-child {
+  color: var(--green);
+  font-weight: 700;
+}
+@container (max-width:24rem) {
+  .daily-review li a {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .daily-review li a > span:last-child {
+    margin-left: auto;
+  }
+}

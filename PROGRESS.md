@@ -39,6 +39,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## M4 · Personalized practice
 
+- Daily review shows up to three ranked exercises in My Stats, with a shortcut from Lessons for signed-in v2 users. Guests can try the sample plan without saving. If no safe exercise exists the learner can continue with the regular lesson path.
+
 - B07 Schedules are rebuilt from verified saved facts. After five attributable observations, a weak key (below 90%) is due immediately and other keys the next UTC day. Due dates precede low accuracy and stable key order. A due review with two or more observations, at least 90% target accuracy and no hints advances intervals through 1, 3, 7, 14 and 30 days. Guided or weaker reviews return to one day. No second advance on the same UTC day. A missed day alone changes no skill level.
 
 - B06 The versioned [drill bank](server/app/review_v1.json) covers every curriculum stroke. Drills use previously observed strokes plus spacing, rotate deterministically, limit each token to two repetitions and fit one practice line. Keep v1 immutable for replay.

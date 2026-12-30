@@ -108,8 +108,11 @@ export function CompletionModal({
         )}
         <div className="actions">
           {activity && signedIn && (
-            <Link className="btn" href="/profile">
-              My progress
+            <Link
+              className="btn"
+              href={activity === "adaptive" ? "/profile#daily" : "/profile"}
+            >
+              {activity === "adaptive" ? "My review plan" : "My progress"}
             </Link>
           )}
           {activity === "assessment" && (

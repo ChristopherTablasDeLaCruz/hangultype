@@ -1,4 +1,5 @@
 "use client";
+import { DailyReview } from "./DailyReview";
 import Link from "next/link";
 import { useState } from "react";
 import type { Lesson } from "@/types/lesson";
@@ -70,6 +71,7 @@ export function SkillDashboard({
   }
   return (
     <section className="skills" aria-label="Key progress">
+      <DailyReview plan={data.review} />
       <h2>Personal records</h2>
       {data.records?.length ? (
         data.records.map((r) => (

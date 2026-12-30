@@ -17,6 +17,18 @@ interface Skill {
   independent: Evidence;
 }
 export interface Dashboard {
+  review?: {
+    due: number;
+    items: {
+      id: string;
+      key: string;
+      accuracy: number;
+      observations: number;
+      ready: boolean;
+      due: string;
+      reviews: number;
+    }[];
+  };
   records?: {
     id: string;
     title: string;
@@ -65,6 +77,21 @@ export function parseDashboard(data: Dashboard) {
     !count(data.attributed) ||
     data.attributed > data.total ||
     !count(data.window) ||
+    (data.review !== undefined &&
+      (!data.review ||
+        !count(data.review.due) ||
+        !Array.isArray(data.review.items) ||
+        !data.review.items.every(
+          (r) =>
+            r &&
+            typeof r.id === "string" &&
+            typeof r.key === "string" &&
+            r.key.length === 1 &&
+            count(r.observations) &&
+            Number.isFinite(r.accuracy) &&
+            typeof r.ready === "boolean" &&
+            typeof r.due === "string",
+        ))) ||
     !data.skills ||
     Array.isArray(data.skills) ||
     typeof data.skills !== "object" ||

@@ -46,8 +46,9 @@ export function LessonIntro({
       )}
       {lesson.activity === "adaptive" && (
         <p>
-          Practice the highlighted skill. Use Show next key whenever you need
-          help.
+          Practice the key in the title. A due review needs two clear strokes
+          and 90% on that key without help to advance. Use Show next key
+          whenever you need help.
         </p>
       )}
       {guided && lesson.instructions && <p>{lesson.instructions}</p>}

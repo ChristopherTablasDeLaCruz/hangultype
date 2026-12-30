@@ -217,7 +217,12 @@ export default function LessonsPage() {
             </p>
           </div>
         )}
-        <div className="text-center mb-6">
+        <div className="flex flex-wrap justify-center gap-3 mb-6">
+          {user && reliableSaves && (
+            <Link className="btn" href="/profile#daily">
+              Daily review →
+            </Link>
+          )}
           <Link className="btn light" href="/assessments">
             Timed assessments →
           </Link>

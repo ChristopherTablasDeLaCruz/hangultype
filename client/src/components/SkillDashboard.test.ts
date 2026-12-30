@@ -71,3 +71,29 @@ it("compares the same lesson and help level without inventing empty scores", () 
   expect(recentResults(rows, "independent", "one")).toEqual([row]);
   expect(recentResults(rows, "guided", "two")).toEqual([]);
 });
+
+it("offers a due exercise with an explanation and a lesson fallback", () => {
+  expect(render({ ...empty, review: { due: 0, items: [] } })).toContain(
+    "Choose a lesson",
+  );
+  const html = render({
+    ...empty,
+    review: {
+      due: 1,
+      items: [
+        {
+          id: "r1-3132-00",
+          key: "ㄲ",
+          observations: 12,
+          accuracy: 75,
+          ready: true,
+          due: "2026-12-30",
+          reviews: 0,
+        },
+      ],
+    },
+  });
+  expect(html).toContain("Shift + R");
+  expect(html).toContain("activity=r1-3132-00");
+  expect(html).toContain("1 due");
+});
