@@ -1,5 +1,7 @@
 """Run python -m checks.dashboard from server. No network or database access."""
 
+from concurrent.futures import ThreadPoolExecutor
+from math import ceil
 from statistics import median
 from time import perf_counter
 from types import SimpleNamespace
@@ -13,7 +15,7 @@ from app.main import app
 from app.preview import sample_facts
 
 
-def measure(rows):
+def measure(rows, workers=1):
     adapter = MagicMock()
     adapter.auth.get_user.return_value.user.id = str(UUID(int=1))
     query = (
@@ -27,21 +29,39 @@ def measure(rows):
         )
 
     page.range.side_effect = fetch
-    samples = []
+
     with (
         patch.dict(app.dependency_overrides, {get_supabase: lambda: adapter}),
         TestClient(app) as client,
     ):
-        for _ in range(21):
+
+        def request(_):
             start = perf_counter()
             response = client.get(
                 "/v2/me/dashboard", headers={"Authorization": "Bearer sample"}
             )
-            samples.append(1000 * (perf_counter() - start))
-            result = response.raise_for_status().json()
-            assert result["attempts"] == len(rows) and result["review"]["items"]
-    timings = sorted(samples[1:])
-    return median(timings), timings[18]
+            elapsed = 1000 * (perf_counter() - start)
+            if response.status_code != 200:
+                return None
+            result = response.json()
+            if result["attempts"] != len(rows) or not result["review"]["items"]:
+                return None
+            return elapsed
+
+        assert request(None) is not None
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            start = perf_counter()
+            samples = list(pool.map(request, range(20)))
+            seconds = perf_counter() - start
+    timings = sorted(t for t in samples if t is not None)
+    errors = len(samples) - len(timings)
+    assert timings, "All requests failed"
+    return (
+        median(timings),
+        timings[ceil(0.95 * len(timings)) - 1],
+        len(timings) / seconds,
+        errors,
+    )
 
 
 if __name__ == "__main__":
@@ -53,6 +73,10 @@ if __name__ == "__main__":
         for field in ["start_time", "end_time"]:
             body[field] += (i // len(seed)) * 7 * 86400000
         rows.append(dict(verified=True, submission=body))
-    for size in [24, 250, 1000]:
-        p50, p95 = measure(rows[:size])
-        print(f"{size} attempts: median {p50:.1f} ms, p95 {p95:.1f} ms")
+    for workers in [1, 4]:
+        for size in [24, 250, 1000]:
+            p50, p95, rate, errors = measure(rows[:size], workers)
+            print(
+                f"{workers} clients, {size} attempts: median {p50:.1f} ms, p95 {p95:.1f} ms, {rate:.1f} responses/s, {errors}/20 failed"
+            )
+            assert not errors

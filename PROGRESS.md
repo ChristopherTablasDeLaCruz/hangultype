@@ -45,6 +45,10 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - B06 The versioned [drill bank](server/app/review_v1.json) covers every curriculum stroke. Drills use previously observed strokes plus spacing, rotate deterministically, limit each token to two repetitions and fit one practice line. Keep v1 immutable for replay.
 
+- B10 A follow-up run with four concurrent clients returned 20/20 valid responses at each size. At 24, 250 and 1,000 attempts the respective p95 values were 7.0, 23.5 and 81.2 ms. Throughput was 614.7, 172.9 and 49.2 successful responses per second. This measures in-process FastAPI with simulated storage. Hosted performance and learner improvement are still unknown.
+
+## M5 · Engagement and access
+
 ## Remaining milestone checks
 
 | Milestone | Remaining work |
@@ -62,7 +66,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## B08 · Local dashboard timings
 
-Run `python -m checks.dashboard` from `server` with development dependencies. The [benchmark](server/checks/dashboard.py) checks each response through FastAPI with synthetic lesson histories and in-memory pages. It discards one warm-up and measures 20 sequential requests per size. This excludes real authentication, database, network and concurrent load.
+Run `python -m checks.dashboard` from `server` with development dependencies. The [benchmark](server/checks/dashboard.py) checks each response through FastAPI with synthetic lesson histories and in-memory pages. It discards one warm-up and measures 20 requests per size at one and four concurrent clients. This excludes real authentication, database and network time. The original sequential comparison follows.
 
 | Attempts | Initial median | Initial p95 | Rolling totals median | Rolling totals p95 |
 | --- | ---: | ---: | ---: | ---: |
