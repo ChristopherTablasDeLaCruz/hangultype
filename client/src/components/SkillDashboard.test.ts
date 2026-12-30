@@ -117,3 +117,27 @@ it("shows the scheduled outcome separately from total accuracy", () => {
   expect(html).toContain("Guided · 3 of 3 correct");
   expect(html).toContain("Due 2026-12-31 UTC");
 });
+
+it("keeps earned plants when the current level falls", () => {
+  const evidence = {
+    correct: 20,
+    observations: 25,
+    accuracy: 80,
+    attempts: 5,
+    days: 2,
+  };
+  const html = render({
+    ...empty,
+    attempts: 5,
+    skills: {
+      ㄲ: {
+        overall: evidence,
+        independent: evidence,
+        best: "mastered",
+        level: "learning",
+      },
+    },
+  });
+  expect(html.match(/✓ Earned/g)).toHaveLength(3);
+  expect(render(empty)).not.toContain("✓ Earned");
+});

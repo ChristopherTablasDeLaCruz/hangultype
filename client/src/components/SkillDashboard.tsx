@@ -1,4 +1,5 @@
 "use client";
+import { GardenAwards } from "./GardenAwards";
 import { DailyReview } from "./DailyReview";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -82,6 +83,7 @@ export function SkillDashboard({
   return (
     <section className="skills" aria-label="Key progress">
       <DailyReview plan={data.review} last={data.lastReview} />
+      <GardenAwards data={data} />
       <h2 id="records" tabIndex={-1}>
         Personal records
       </h2>

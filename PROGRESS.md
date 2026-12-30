@@ -55,6 +55,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - F12 Goals default to off. Guests with saving enabled and signed-in v2 users can choose 1, 2, 3 or 5 distinct lessons per UTC day. Preferences are browser-local and separated by account. Guest reset removes the guest goal. No streak penalties or notifications.
 
+- F11 My garden displays four static illustrated plants based on saved v2 lessons and best-ever key levels. Unlocks are derived from existing evidence, so a lower current level never removes an earned plant. No new table or motion required.
+
 ## Remaining milestone checks
 
 | Milestone | Remaining work |
