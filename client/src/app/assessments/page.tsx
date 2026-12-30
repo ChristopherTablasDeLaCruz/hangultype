@@ -21,8 +21,8 @@ export default function Assessments() {
       <p className="lesson-label">Korean 2-Set</p>
       <h1 className="botanical-title">Timed assessments</h1>
       <p>
-        Choose a passage. Timing starts when you type and stops when you confirm
-        the last character.
+        Try a passage for a suggested starting unit. Timing starts when you type
+        and stops when you confirm the last character.
       </p>
       {!loading &&
         (user && reliableSaves ? (

@@ -4,6 +4,7 @@ import { Icon } from "../Icon";
 
 interface CompletionProps {
   activity?: "assessment" | "adaptive";
+  placement?: React.ReactNode;
   elapsed?: number;
   signedIn?: boolean;
   wpm: number;
@@ -33,6 +34,7 @@ export function CompletionModal({
   status,
   onRetrySave,
   activity,
+  placement,
   elapsed = 0,
   signedIn,
   onTryAgain,
@@ -92,6 +94,7 @@ export function CompletionModal({
             Retry save
           </button>
         )}
+        {placement}
         {canReview && (
           <div className="review">
             <h3>

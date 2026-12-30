@@ -18,6 +18,7 @@ import {
 import KoreanKeyboard from "@/components/KoreanKeyboard";
 import { CharacterDisplay } from "@/components/practice/CharacterDisplay";
 import { LessonIntro } from "@/components/practice/LessonIntro";
+import { Placement } from "@/components/practice/Placement";
 import { CompletionModal } from "@/components/practice/CompletionModal";
 import { PerformanceStats } from "@/components/practice/PerformanceStats";
 import { GuidanceMessage } from "@/components/practice/GuidanceMessage";
@@ -196,6 +197,9 @@ function PracticeRun({
         ) : finished ? (
           <CompletionModal
             {...stats}
+            placement={
+              timed ? <Placement run={run} help={hintsUsed} /> : undefined
+            }
             activity={lesson.activity}
             signedIn={!!userId}
             status={

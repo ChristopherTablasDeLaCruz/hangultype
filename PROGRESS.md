@@ -57,6 +57,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - F11 My garden displays four static illustrated plants based on saved v2 lessons and best-ever key levels. Unlocks are derived from existing evidence, so a lower current level never removes an earned plant. No new table or motion required.
 
+- F13 Timed assessments suggest a unit from repeated key errors, otherwise syllables, words (90%) or sentences (95%). Requires 20 attributable strokes covering at least half the run, no help or paste, 10 seconds and plausible speed. Provisional, never skips lessons or grants mastery.
+
 ## Remaining milestone checks
 
 | Milestone | Remaining work |
