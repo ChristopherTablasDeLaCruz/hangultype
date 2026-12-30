@@ -24,11 +24,17 @@ This tracker uses the milestone and feature IDs from the product and backend des
 | B03 | Expected-stroke counts, unattributed edits, hint use and scoring versions. The client omits raw input. | Compare counts with native keyboard behavior. Define higher-level skills and how much evidence supports a mastery judgment. |
 | B09 | Sanitized request IDs, route templates and timing logs, private responses, catalog readiness at `/ready`, 60 saves per account per minute per worker | Check deployment-wide limits, alerting and latency under load. |
 
+## M3 · Mastery and measurement
+
+- B05 [stroke-v1](server/app/mastery.py) rebuilds key levels from verified v2 facts in save order. Each key uses its latest 20 attempts with attributable observations. A missing key means no evidence. No lesson completion or historical average grants mastery.
+- Proficiency requires 20 observations in two or more attempts with 90% accuracy. Mastery also requires 20 independent observations at 95% across three or more attempts on two UTC practice days. Days use reported completion time. Two consecutive weak results below the qualifying level can lower the current level one step. The best level remains visible.
+- These draft thresholds need learner validation. The current data supports strokes only. Compound blocks and assessments need separate evidence.
+
 ## Later milestones
 
 | Milestone | Remaining work |
 | --- | --- |
-| M3 · Measurement | F06 already supports full, keys-only, on-request and off. Add fading and independent assessment eligibility. Build mastery rules (B05), timed assessments and records (F07), analytics and skill dashboard (B08, F08). |
+| M3 · Measurement | F06 already supports full, keys-only, on-request and off. Add fading and independent assessment eligibility. Build timed assessments and records (F07), analytics and skill dashboard (B08, F08). |
 | M4 · Personalized practice | Build adaptive drills (B06), scheduled review (B07) and a persistent feedback loop. Measure learning outcomes and service performance (B08–B10). Current missed-character review lasts one session. |
 | M5 · Access and engagement | Prioritize guest history and opt-in merge, bilingual UI, rewards, goals, placement and free or story typing (F09–F14) using learner feedback. Finish deployment and load-test work (B10). |
 | M6 · Classroom pilot | Confirm partner need and privacy requirements before building roles, assignments, reporting and personalized classroom activities (C01–C04). |
