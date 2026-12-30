@@ -1,17 +1,22 @@
 from math import floor
 from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator, model_validator
-
+from pydantic import UUID4, BaseModel, Field, field_validator, model_validator
 
 LessonId = Annotated[str, Field(min_length=1, max_length=256, pattern=r"^\S(?:.*\S)?$")]
 
 
 class AttemptCreate(BaseModel):
     lesson_id: LessonId
-    start_time: float = Field(gt=0, le=2**53 - 1, description="Start timestamp in milliseconds")
-    end_time: float = Field(gt=0, le=2**53 - 1, description="End timestamp in milliseconds")
-    total_keystrokes: int = Field(gt=0, le=1_000_000, description="Attempted input strokes")
+    start_time: float = Field(
+        gt=0, le=2**53 - 1, description="Start timestamp in milliseconds"
+    )
+    end_time: float = Field(
+        gt=0, le=2**53 - 1, description="End timestamp in milliseconds"
+    )
+    total_keystrokes: int = Field(
+        gt=0, le=1_000_000, description="Attempted input strokes"
+    )
     error_count: int = Field(ge=0, description="Mistyped input strokes")
 
     @model_validator(mode="after")
@@ -46,7 +51,9 @@ class AttemptCreate(BaseModel):
 
 class ProgressResponse(BaseModel):
     completed_lessons: list[str]
-    average_wpm: Annotated[float, Field(ge=0, description="Average words per minute across all attempts")]
+    average_wpm: Annotated[
+        float, Field(ge=0, description="Average words per minute across all attempts")
+    ]
     average_accuracy: Annotated[float, Field(ge=0, le=100)]
 
 
@@ -73,3 +80,39 @@ class LessonResponse(BaseModel):
 class AttemptResponse(BaseModel):
     status: str
     data: dict
+
+
+class StrokeCount(BaseModel):
+    model_config = {"extra": "forbid"}
+    correct: int = Field(ge=0, le=1_000_000, strict=True)
+    errors: int = Field(ge=0, le=1_000_000, strict=True)
+
+
+class Submission(AttemptCreate):
+    model_config = {"extra": "forbid"}
+    client_submission_id: UUID4
+    target_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    mode: Literal["lesson"]
+    mapping_version: Literal["two-set-v1"]
+    scoring_version: Literal["attempted-v1"]
+    hint_mode: Literal["full", "keys", "request", "off"]
+    hints_used: bool = Field(strict=True)
+    strokes: dict[Annotated[str, Field(min_length=1, max_length=1)], StrokeCount] = (
+        Field(max_length=96)
+    )
+    unattributed: StrokeCount
+
+    @model_validator(mode="after")
+    def reconcile(self):
+        if self.hint_mode in ("keys", "full") and not self.hints_used:
+            raise ValueError("Guided mode requires hint use")
+        buckets = [*self.strokes.values(), self.unattributed]
+        if (
+            sum(b.errors for b in buckets) != self.error_count
+            or sum(b.correct for b in buckets)
+            != self.total_keystrokes - self.error_count
+        ):
+            raise ValueError("Stroke buckets must match attempt totals")
+        if any(not b.correct and not b.errors for b in self.strokes.values()):
+            raise ValueError("Empty stroke bucket")
+        return self

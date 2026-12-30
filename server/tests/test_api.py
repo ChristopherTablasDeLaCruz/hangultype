@@ -143,7 +143,9 @@ class TestProgress:
         ]
         response = client.get(f"/user/progress/{USER_ID}")
         assert response.json() == {
-            "completed_lessons": ["a", "b"], "average_wpm": 35, "average_accuracy": 85
+            "completed_lessons": ["a", "b"],
+            "average_wpm": 35,
+            "average_accuracy": 85,
         }
         assert pages.call_args_list == [call(0, 999), call(1, 1000)]
 
@@ -184,7 +186,9 @@ class TestLessons:
 
     def test_invalid_target_has_controlled_error(self, client, mock_db):
         chain = mock_db.table.return_value.select.return_value.order.return_value
-        chain.execute.return_value.data = [{**self.LESSON, "content_json": {"targetText": " "}}]
+        chain.execute.return_value.data = [
+            {**self.LESSON, "content_json": {"targetText": " "}}
+        ]
         response = client.get("/lessons")
         assert response.status_code == 500
         assert response.json() == {"detail": "Failed to fetch lessons"}
@@ -207,9 +211,7 @@ class TestRecordAttempt:
         insert.return_value.execute.return_value.data = [{"id": 1}]
 
         # a spoofed user_id in the body must be ignored
-        response = client.post(
-            "/attempts", json={**self.PAYLOAD, "user_id": OTHER_ID}
-        )
+        response = client.post("/attempts", json={**self.PAYLOAD, "user_id": OTHER_ID})
         assert response.status_code == 200
 
         inserted = insert.call_args.args[0]
@@ -243,3 +245,74 @@ class TestRecordAttempt:
         response = client.post("/attempts", json={**self.PAYLOAD, "error_count": 101})
         assert response.status_code == 422
         authed.table.assert_not_called()
+
+
+def submission():
+    return {
+        **TestRecordAttempt.PAYLOAD,
+        "client_submission_id": "4efe92a5-98bc-44a4-9130-b93afda280b0",
+        "target_sha256": "a" * 64,
+        "mapping_version": "two-set-v1",
+        "scoring_version": "attempted-v1",
+        "mode": "lesson",
+        "hint_mode": "keys",
+        "hints_used": True,
+        "strokes": {"ㅗ": {"correct": 12, "errors": 3}},
+        "unattributed": {"correct": 83, "errors": 2},
+    }
+
+
+def test_submission_requires_auth(client, mock_db):
+    assert client.post("/v2/attempts", json=submission()).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"user_id": OTHER_ID},
+        {"error_count": 6},
+        {"unattributed": {"correct": 1, "errors": 0}},
+        {"client_submission_id": "bad"},
+        {"mode": "assessment"},
+        {"hints_used": False},
+        {"scoring_version": "unknown"},
+        {"raw_text": "test"},
+    ],
+)
+def test_bad_submission(client, authed, changes):
+    assert (
+        client.post("/v2/attempts", json={**submission(), **changes}).status_code == 422
+    )
+    authed.rpc.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "result,code",
+    [("success", 200), ("conflict", 409), ("invalid", 422), ("broken", 503)],
+)
+def test_rpc_contract(client, authed, result, code):
+    authed.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [
+        TestLessons.LESSON
+    ]
+    authed.rpc.return_value.execute.return_value.data = {
+        "status": result,
+        "verified": True,
+        "id": "abc",
+        "client_submission_id": submission()["client_submission_id"],
+    }
+    response = client.post("/v2/attempts", json=submission())
+    assert response.status_code == code
+    name, params = authed.rpc.call_args.args
+    assert name == "record_submission"
+    assert params["p_valid"] and params["p_user"] == USER_ID
+    assert params["p_score"]["wpm"] == 20
+    assert params["p_body"] == submission()
+
+
+def test_unexpected_key_fails_validation(client, authed):
+    authed.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [
+        {"content_json": {"targetText": "아"}}
+    ]
+    authed.rpc.return_value.execute.return_value.data = {"status": "invalid"}
+    assert client.post("/v2/attempts", json=submission()).status_code == 422
+    assert not authed.rpc.call_args.args[1]["p_valid"]

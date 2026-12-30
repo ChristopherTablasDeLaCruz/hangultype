@@ -4,18 +4,27 @@ from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Path
 from fastapi.middleware.cors import CORSMiddleware
+from postgrest.types import CountMethod
 from pydantic import ValidationError
 from supabase import Client
 
 from .dependencies import get_supabase
-from .models import AttemptCreate, AttemptResponse, LessonResponse, ProgressResponse
+from .models import (
+    AttemptCreate,
+    AttemptResponse,
+    LessonResponse,
+    ProgressResponse,
+    Submission,
+)
+from .submissions import save_submission, score
 
 logger = logging.getLogger("hangultype")
 
 app = FastAPI(title="HangulType API")
 
 origins = [
-    origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
     if origin.strip()
 ]
 app.add_middleware(
@@ -34,8 +43,11 @@ def get_current_user_id(
     """Validate the Supabase JWT from the Authorization header and return the user id."""
     parts = (authorization or "").split()
     if len(parts) != 2 or parts[0].lower() != "bearer":
-        raise HTTPException(status_code=401, detail="Missing bearer token",
-                            headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            status_code=401,
+            detail="Missing bearer token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     token = parts[1]
 
     try:
@@ -60,12 +72,14 @@ def get_user_progress(
     db: Client = Depends(get_supabase),
 ):
     if user_id != current_user_id:
-        raise HTTPException(status_code=403, detail="You can only view your own progress")
+        raise HTTPException(
+            status_code=403, detail="You can only view your own progress"
+        )
 
     # Supabase can cap each response. Page in a stable order and aggregate
     # incrementally, keeping only the distinct lesson IDs in memory.
     completed = set()
-    wpm_sum = acc_sum = 0
+    wpm_sum = acc_sum = 0.0
     wpm_count = acc_count = 0
     offset = 0
     total = None
@@ -73,7 +87,10 @@ def get_user_progress(
         while total is None or offset < total:
             response = (
                 db.table("attempts")
-                .select("lesson_id, wpm, accuracy", count="exact" if total is None else None)
+                .select(
+                    "lesson_id, wpm, accuracy",
+                    count=CountMethod.exact if total is None else None,
+                )
                 .eq("user_id", user_id)
                 .eq("verified", True)
                 .order("created_at")
@@ -88,6 +105,8 @@ def get_user_progress(
             if not response.data and offset < total:
                 raise ValueError("Incomplete attempt history")
             for item in response.data:
+                if not isinstance(item, dict):
+                    raise ValueError("Invalid progress row")
                 completed.add(item["lesson_id"])
                 if item.get("wpm") is not None:
                     wpm_sum += item["wpm"]
@@ -136,10 +155,7 @@ def record_attempt(
     data = {
         "user_id": user_id,
         "lesson_id": attempt.lesson_id,
-        "wpm": attempt.wpm,
-        "accuracy": round(attempt.accuracy, 2),
-        "duration_seconds": round(attempt.duration_seconds, 2),
-        "verified": attempt.verified,
+        **score(attempt),
     }
 
     try:
@@ -147,7 +163,25 @@ def record_attempt(
         if not response.data:
             raise ValueError("Missing inserted attempt")
     except Exception:
-        logger.exception("Failed to save attempt for user %s", user_id)
+        logger.error("Legacy attempt save failed")
         raise HTTPException(status_code=500, detail="Failed to save attempt")
 
     return {"status": "success", "data": response.data[0]}
+
+
+@app.post("/v2/attempts", response_model=AttemptResponse)
+def record_submission(
+    attempt: Submission,
+    user_id: str = Depends(get_current_user_id),
+    db: Client = Depends(get_supabase),
+):
+    try:
+        receipt = save_submission(db, user_id, attempt)
+    except Exception:
+        logger.error("Submission persistence failed")
+        raise HTTPException(status_code=503, detail="Could not confirm save")
+    if receipt["status"] == "conflict":
+        raise HTTPException(status_code=409, detail="Submission ID already used")
+    if receipt["status"] == "invalid":
+        raise HTTPException(status_code=422, detail="Lesson target or strokes changed")
+    return {"status": "success", "data": receipt}
