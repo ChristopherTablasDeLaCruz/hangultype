@@ -16,11 +16,15 @@ from .models import (
     ProgressResponse,
     Submission,
 )
+from .operations import WriteBudget, observe
 from .submissions import save_submission, score
 
 logger = logging.getLogger("hangultype")
 
 app = FastAPI(title="HangulType API")
+
+app.middleware("http")(observe)
+writes = WriteBudget()
 
 origins = [
     origin.strip()
@@ -63,6 +67,16 @@ def get_current_user_id(
 @app.get("/")
 def health_check():
     return {"status": "ok", "message": "HangulType API is running"}
+
+
+@app.get("/ready")
+def readiness(db: Client = Depends(get_supabase)):
+    try:
+        if db.table("lessons").select("id").limit(1).execute().data:
+            return {"status": "ready"}
+    except Exception:
+        pass
+    raise HTTPException(503, "Catalog unavailable")
 
 
 @app.get("/user/progress/{user_id}", response_model=ProgressResponse)
@@ -116,7 +130,7 @@ def get_user_progress(
                     acc_count += 1
             offset += len(response.data)
     except Exception:
-        logger.exception("Failed to fetch progress")
+        logger.error("Failed to fetch progress")
         raise HTTPException(status_code=500, detail="Failed to fetch progress")
 
     return {
@@ -141,7 +155,7 @@ def get_lessons(db: Client = Depends(get_supabase)):
             raise ValueError("No valid curriculum entries")
         return lessons
     except Exception:
-        logger.exception("Failed to fetch lessons")
+        logger.error("Failed to fetch lessons")
         raise HTTPException(status_code=500, detail="Failed to fetch lessons")
 
 
@@ -152,6 +166,7 @@ def record_attempt(
     db: Client = Depends(get_supabase),
 ):
     """Validate typing performance and save the attempt for the authenticated user."""
+    writes.check(user_id)
     data = {
         "user_id": user_id,
         "lesson_id": attempt.lesson_id,
@@ -175,6 +190,7 @@ def record_submission(
     user_id: str = Depends(get_current_user_id),
     db: Client = Depends(get_supabase),
 ):
+    writes.check(user_id)
     try:
         receipt = save_submission(db, user_id, attempt)
     except Exception:

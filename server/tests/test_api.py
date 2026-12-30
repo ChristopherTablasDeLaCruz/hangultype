@@ -316,3 +316,40 @@ def test_unexpected_key_fails_validation(client, authed):
     authed.rpc.return_value.execute.return_value.data = {"status": "invalid"}
     assert client.post("/v2/attempts", json=submission()).status_code == 422
     assert not authed.rpc.call_args.args[1]["p_valid"]
+
+
+def test_readiness(client, mock_db):
+    query = mock_db.table.return_value.select.return_value.limit.return_value.execute
+    query.return_value.data = [{"id": "one"}]
+    assert client.get("/ready").status_code == 200
+    query.side_effect = ValueError("sensitive")
+    response = client.get("/ready")
+    assert response.status_code == 503 and "sensitive" not in response.text
+
+
+def test_private_diagnostics(client, authed, caplog):
+    with caplog.at_level("INFO", logger="uvicorn.error"):
+        response = client.get(
+            f"/user/progress/{OTHER_ID}", headers={"Authorization": "Bearer private"}
+        )
+    assert response.headers["x-request-id"] in caplog.text
+    assert response.headers["cache-control"] == "private, no-store"
+    assert "private" not in caplog.text and OTHER_ID not in caplog.text
+
+
+def test_shared_save_budget(client, authed, monkeypatch):
+    from app import operations
+
+    budget = operations.WriteBudget(1)
+    monkeypatch.setattr("app.main.writes", budget)
+    monkeypatch.setattr(operations, "monotonic", lambda: 1)
+    budget.check(USER_ID)
+    budget.check(OTHER_ID)
+    for path, body in [
+        ("/attempts", TestRecordAttempt.PAYLOAD),
+        ("/v2/attempts", submission()),
+    ]:
+        response = client.post(path, json=body)
+        assert response.status_code == 429 and "Retry-After" in response.headers
+    monkeypatch.setattr(operations, "monotonic", lambda: 62)
+    budget.check(USER_ID)
