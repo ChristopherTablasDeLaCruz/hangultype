@@ -39,6 +39,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## M4 · Personalized practice
 
+- B07 Schedules are rebuilt from verified saved facts. After five attributable observations, a weak key (below 90%) is due immediately and other keys the next UTC day. Due dates precede low accuracy and stable key order. A due review with two or more observations, at least 90% target accuracy and no hints advances intervals through 1, 3, 7, 14 and 30 days. Guided or weaker reviews return to one day. No second advance on the same UTC day. A missed day alone changes no skill level.
+
 - B06 The versioned [drill bank](server/app/review_v1.json) covers every curriculum stroke. Drills use previously observed strokes plus spacing, rotate deterministically, limit each token to two repetitions and fit one practice line. Keep v1 immutable for replay.
 
 ## Later milestones
@@ -46,7 +48,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 | Milestone | Remaining work |
 | --- | --- |
 | M3 · Measurement | F06 supports full, keys-only, on-request and off. Opening Keyboard Help counts as guidance. On-request and off display independent status. Optional fading switches from hands to keys to requests in thirds. The attempt stays guided. Assessments lock hints off. Timed assessments and records (F07) are implemented at `/assessments`. Guests can practice without saving. Validate the passage bank and cutoffs with learners. Recent charts filter by lesson and help level. Longer time windows and assessment calibration remain open. |
-| M4 · Personalized practice | Build adaptive drills (B06), scheduled review (B07) and a persistent feedback loop. Measure learning outcomes and service performance (B08–B10). Current missed-character review lasts one session. |
+| M4 · Personalized practice | Verify the signed-in feedback loop on staging. Measure learning outcomes and service performance (B08–B10). Current missed-character review lasts one session. |
 | M5 · Access and engagement | Prioritize guest history and opt-in merge, bilingual UI, rewards, goals, placement and free or story typing (F09–F14) using learner feedback. Finish deployment and load-test work (B10). |
 | M6 · Classroom pilot | Confirm partner need and privacy requirements before building roles, assignments, reporting and personalized classroom activities (C01–C04). |
 

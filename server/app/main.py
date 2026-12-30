@@ -11,6 +11,7 @@ from supabase import Client
 from .activities import eligible, router
 from .dependencies import get_supabase
 from .models import (
+    Adaptive,
     Assessment,
     AttemptCreate,
     AttemptResponse,
@@ -219,7 +220,7 @@ def read_dashboard(
             page = (
                 db.table("practice_facts")
                 .select(
-                    "verified,submission",
+                    "verified,submission,created_at",
                     count=CountMethod.exact if total is None else None,
                 )
                 .eq("user_id", user_id)
@@ -251,7 +252,7 @@ def read_dashboard(
 
 @app.post("/v2/activities", response_model=AttemptResponse)
 def save_activity(
-    attempt: Assessment,
+    attempt: Assessment | Adaptive,
     user_id: str = Depends(get_current_user_id),
     db: Client = Depends(get_supabase),
 ):

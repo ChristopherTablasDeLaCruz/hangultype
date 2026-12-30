@@ -6,7 +6,8 @@ from math import floor
 from fastapi import APIRouter, HTTPException
 
 from .curriculum import strokes
-from .models import Assessment
+from .models import Adaptive, Assessment
+from .review import drill
 
 router = APIRouter()
 PASSAGES = {
@@ -27,6 +28,8 @@ def assessments():
 
 @router.get("/v2/activities/{activity_id}")
 def activity(activity_id: str):
+    if item := drill(activity_id):
+        return item
     if activity_id not in PASSAGES:
         raise HTTPException(404, "Unknown activity")
     title, text = PASSAGES[activity_id]
@@ -35,7 +38,19 @@ def activity(activity_id: str):
     )
 
 
-def eligible(a: Assessment) -> bool:
+def eligible(a: Assessment | Adaptive) -> bool:
+    if isinstance(a, Adaptive):
+        task = drill(a.lesson_id)
+        if not task:
+            return False
+        text = task["targetText"]
+        sequence = strokes(text)
+        return (
+            a.verified
+            and a.target_sha256 == sha256(text.encode()).hexdigest()
+            and a.strokes.keys() <= set(sequence)
+            and a.total_keystrokes - a.error_count >= len(sequence)
+        )
     item = PASSAGES.get(a.lesson_id)
     if not item:
         return False

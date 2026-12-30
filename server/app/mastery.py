@@ -1,13 +1,14 @@
 """Replay immutable v2 facts in save order. No skill is inferred from legacy scores."""
 
 from collections import defaultdict, deque
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Iterable, NamedTuple
 
 from pydantic import ValidationError
 
 from .activities import eligible, record
-from .models import Assessment, Submission
+from .models import Adaptive, Assessment, Submission
+from .review import Schedule, drill, plan
 
 VERSION = "stroke-v1"
 WINDOW = 20
@@ -77,7 +78,9 @@ class Skill:
         )
 
 
-def dashboard(rows: Iterable[dict]) -> dict:
+def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
+    schedule: dict[str, Schedule] = {}
+    lessons = 0
     skills: dict[str, Skill] = defaultdict(Skill)
     seen = set()
     records: dict[str, dict] = {}
@@ -100,8 +103,20 @@ def dashboard(rows: Iterable[dict]) -> dict:
                     if best["wpm"] > records.get(result.lesson_id, {}).get("wpm", -1):
                         records[result.lesson_id] = best
                 continue
-            attempt = Submission.model_validate(body)
+            attempt: Submission | Adaptive
+            if isinstance(body, dict) and body.get("mode") == "adaptive":
+                attempt = Adaptive.model_validate(body)
+                if not eligible(attempt):
+                    continue
+            else:
+                attempt = Submission.model_validate(body)
             end = datetime.fromtimestamp(attempt.end_time / 1000, UTC)
+            if row.get("created_at"):
+                end = min(
+                    end, datetime.fromisoformat(row["created_at"]).astimezone(UTC)
+                )
+            if end.year > 9998:
+                continue
         except ValidationError, ValueError, OSError, OverflowError:
             continue
         if not attempt.verified or attempt.client_submission_id in seen:
@@ -110,10 +125,22 @@ def dashboard(rows: Iterable[dict]) -> dict:
         day = end.date().isoformat()
         independent = not attempt.hints_used and attempt.hint_mode in ("request", "off")
         total += attempt.total_keystrokes
+        task = drill(attempt.lesson_id) if isinstance(attempt, Adaptive) else None
         for key, count in attempt.strokes.items():
             size = count.correct + count.errors
             attributed += size
             skills[key].add(Sample(count.correct, size, independent, day))
+            group = skills[key].overall
+            if group["observations"] >= 5 and key not in schedule:
+                wait = 0 if group["accuracy"] < 90 else 1
+                schedule[key] = Schedule(end.date() + timedelta(days=wait))
+            if task and key == task["focusKeys"][0] and key in schedule and size >= 2:
+                schedule[key].review(
+                    end.date(), independent and count.correct * 100 >= 90 * size
+                )
+        if task:
+            continue
+        lessons += 1
         recent.append(
             dict(
                 day=day,
@@ -123,13 +150,15 @@ def dashboard(rows: Iterable[dict]) -> dict:
                 independent=independent,
             )
         )
+    reports = {k: v.report() for k, v in skills.items()}
     return dict(
+        review=plan(reports, schedule, today or datetime.now(UTC).date()),
         records=list(records.values()),
         version=VERSION,
         window=WINDOW,
-        attempts=len(seen),
+        attempts=lessons,
         attributed=attributed,
         total=total,
-        skills={k: v.report() for k, v in skills.items()},
+        skills=reports,
         recent=list(recent),
     )

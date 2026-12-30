@@ -125,3 +125,8 @@ class Assessment(Evidence):
     mode: Literal["assessment"]
     scoring_version: Literal["fixed-v1"]
     hint_mode: Literal["off"]
+
+
+class Adaptive(Evidence):
+    mode: Literal["adaptive"]
+    scoring_version: Literal["attempted-v1"]

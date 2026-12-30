@@ -451,3 +451,37 @@ def test_fixed_passage(client, authed):
     assert report["records"][0]["wpm"] == round(len(strokes(text)) * 12 / 30)
     assert report["attempts"] == 0 and not report["skills"]
     assert client.get("/v2/activities/unknown").status_code == 404
+
+
+def test_adaptive_receipt(client, authed):
+    from hashlib import sha256
+
+    from app.review import generate
+
+    item = generate("ㄲ", {"ㄲ"}, 0)
+    body = dict(
+        submission(),
+        mode="adaptive",
+        lesson_id=item["id"],
+        target_sha256=sha256(item["targetText"].encode()).hexdigest(),
+        strokes={"ㄲ": {"correct": 12, "errors": 3}},
+    )
+    authed.rpc.return_value.execute.return_value.data = dict(
+        status="success",
+        client_submission_id=body["client_submission_id"],
+        verified=True,
+        id="saved",
+    )
+    assert client.post("/v2/activities", json=body).status_code == 200
+    assert (
+        client.post("/v2/activities", json=dict(body, lesson_id="bad")).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/v2/activities", json=dict(body, target_sha256="0" * 64)
+        ).status_code
+        == 422
+    )
+    authed.rpc.return_value.execute.return_value.data = {"status": "conflict"}
+    assert client.post("/v2/activities", json=body).status_code == 409
