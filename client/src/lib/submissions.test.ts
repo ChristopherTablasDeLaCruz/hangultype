@@ -108,3 +108,18 @@ it("expires old queue entries and can still save with storage blocked", async ()
   await deliver("one", body);
   expect(save).toHaveBeenCalledTimes(2);
 });
+
+it("marks assessment summaries with a separate score version", async () => {
+  const run = newRun(describeLine("과"));
+  const body = await submission(
+    run,
+    { ...warmups[0], activity: "assessment" },
+    "off",
+    false,
+  );
+  expect(body).toMatchObject({
+    mode: "assessment",
+    scoring_version: "fixed-v1",
+    hints_used: false,
+  });
+});

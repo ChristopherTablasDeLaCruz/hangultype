@@ -36,11 +36,12 @@ export async function submission(
     target_sha256: Array.from(digest, (b) =>
       b.toString(16).padStart(2, "0"),
     ).join(""),
-    mode: "lesson",
+    mode: lesson.activity ?? "lesson",
     hint_mode: mode,
     hints_used: hintsUsed,
     mapping_version: "two-set-v1",
-    scoring_version: "attempted-v1",
+    scoring_version:
+      lesson.activity === "assessment" ? "fixed-v1" : "attempted-v1",
     strokes: run.buckets,
     unattributed,
   };

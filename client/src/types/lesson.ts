@@ -17,6 +17,7 @@ export interface DBLesson {
 }
 
 export interface Lesson {
+  activity?: "assessment" | "adaptive";
   id: string;
   title: string;
   description: string;

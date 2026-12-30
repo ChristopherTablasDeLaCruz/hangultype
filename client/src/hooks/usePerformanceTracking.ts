@@ -3,7 +3,8 @@ import {
   calculateTimedWPM,
   calculateKeystrokeAccuracy,
 } from "@/utils/typing/accuracy";
-import { Run } from "@/utils/typing/practice";
+import { assessmentResult } from "@/utils/typing/assessment";
+import { describeLine, Run } from "@/utils/typing/practice";
 import type { HintMode } from "@/components/practice/Hints";
 import type { Lesson } from "@/types/lesson";
 import {
@@ -41,6 +42,15 @@ export function usePerformanceTracking(
       : 0;
   const accuracy = calculateKeystrokeAccuracy(run.total, run.errors);
 
+  const result =
+    finished && lesson.activity === "assessment"
+      ? assessmentResult(
+          run,
+          describeLine(lesson.targetText).strokes.length,
+          hintsUsed,
+        )
+      : null;
+  const reason = result?.reason;
   // Keep sending after navigation, even if hashing finishes after unmount.
   async function send(owner: string, body: Submission) {
     setPending(undefined);
@@ -61,7 +71,14 @@ export function usePerformanceTracking(
   }
 
   useEffect(() => {
-    if (!finished || !userId || submitted.current) return;
+    if (
+      !finished ||
+      !userId ||
+      submitted.current ||
+      reason ||
+      (lesson.activity && !reliableSaves)
+    )
+      return;
     submitted.current = true;
     if (run.pasted || run.end - run.start < 10) {
       setStatus(
@@ -86,13 +103,20 @@ export function usePerformanceTracking(
           ),
       );
     }
-  }, [finished, run, lesson, mode, hintsUsed, userId]);
+  }, [finished, run, lesson, mode, hintsUsed, userId, reason]);
 
   return {
     onRetrySave: pending && userId ? () => send(userId, pending) : undefined,
-    wpm,
+    elapsed: run.start ? elapsed : 0,
+    wpm: result?.wpm ?? wpm,
     accuracy,
-    status: userId ? status : "Guest session · Progress isn’t saved.",
+    status: reason
+      ? "Practice only · " + reason + "."
+      : lesson.activity && !reliableSaves
+        ? "Practice only · Activity saving is disabled."
+        : userId
+          ? status
+          : "Guest session · Progress isn’t saved.",
   };
 }
 

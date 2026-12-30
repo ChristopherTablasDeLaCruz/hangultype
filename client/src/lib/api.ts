@@ -85,6 +85,38 @@ interface Progress {
 }
 
 export const api = {
+  assessments() {
+    return fetchJSON<{ id: string; title: string; length: number }[]>(
+      "/v2/assessments",
+    );
+  },
+  async activity(id: string): Promise<Lesson> {
+    const a = await fetchJSON<{
+      id: string;
+      title: string;
+      mode: "assessment" | "adaptive";
+      targetText: string;
+      focusKeys: string[];
+    }>("/v2/activities/" + encodeURIComponent(id));
+    if (
+      a.id !== id ||
+      !["assessment", "adaptive"].includes(a.mode) ||
+      !a.targetText?.trim() ||
+      a.targetText.length > 35 ||
+      !strings(a.focusKeys)
+    )
+      throw new Error("Invalid activity");
+    return {
+      ...a,
+      activity: a.mode,
+      description: "",
+      instructions: "",
+      phase: "words",
+      difficulty: 1,
+      unit: 0,
+      lessonNumber: 0,
+    };
+  },
   async sampleDashboard() {
     return parseDashboard(await fetchJSON<Dashboard>("/demo/dashboard"));
   },
@@ -125,19 +157,27 @@ export const api = {
       total_keystrokes: number;
       error_count: number;
       client_submission_id?: string;
+      mode?: string;
     },
   ) {
     const result = await fetchJSON<{
       status: string;
       data: { verified: boolean; client_submission_id?: string };
-    }>(data.client_submission_id ? "/v2/attempts" : "/attempts", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(await authHeaders(userId)),
+    }>(
+      data.mode === "assessment" || data.mode === "adaptive"
+        ? "/v2/activities"
+        : data.client_submission_id
+          ? "/v2/attempts"
+          : "/attempts",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(await authHeaders(userId)),
+        },
+        body: JSON.stringify(data),
       },
-      body: JSON.stringify(data),
-    });
+    );
     if (
       result.status !== "success" ||
       (data.client_submission_id &&
