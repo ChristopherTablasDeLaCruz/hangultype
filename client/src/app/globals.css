@@ -794,3 +794,9 @@ main[tabindex="-1"]:focus { outline-offset: -3px; }
   [aria-pressed="true"] { border: 2px solid Highlight; text-decoration: underline; }
   .trend li div { background: CanvasText !important; }
 }
+
+.daily-goal { text-align: left; font-size: 1rem; padding: 1rem 1.2rem; background: #fff0cd; border-radius: 1.25rem; }
+.daily-goal label { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; justify-content:space-between; font-weight:800; font-size:1.15rem; }
+.daily-goal select { border:1px solid var(--muted); border-radius:.9rem; background:white; padding:.5rem; min-height:44px; font-size:1rem; }
+.daily-goal > * + * { margin-top:.6rem; }
+.daily-goal progress { width:100%; display:block; }

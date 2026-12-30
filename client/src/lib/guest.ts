@@ -43,7 +43,9 @@ export function guestHistory(): Summary[] | null {
 export function enableHistory() {
   if (localStorage.getItem(key) === null) localStorage.setItem(key, "[]");
 }
+export const guestGoalKey = key + ".goal";
 export function clearHistory() {
+  localStorage.removeItem(guestGoalKey);
   localStorage.removeItem(key);
 }
 export function saveGuest(lesson: Lesson, run: Run) {

@@ -1,4 +1,5 @@
 "use client";
+import { DailyGoal } from "@/components/DailyGoal";
 import { Loading } from "@/components/Loading";
 
 import { useEffect, useState } from "react";
@@ -107,10 +108,19 @@ export default function ProfilePage() {
             (report?.id !== userId ? (
               <Loading label="Loading key progress…" />
             ) : report.data ? (
-              <SkillDashboard
-                data={report.data}
-                lessons={profile.lessons ?? []}
-              />
+              <>
+                {report.data.daily && (
+                  <DailyGoal
+                    key={userId}
+                    storageKey={"hangultype.goal.v1." + userId}
+                    {...report.data.daily}
+                  />
+                )}
+                <SkillDashboard
+                  data={report.data}
+                  lessons={profile.lessons ?? []}
+                />
+              </>
             ) : (
               <div role="alert">
                 Key progress is unavailable.{" "}

@@ -17,6 +17,7 @@ interface Skill {
   independent: Evidence;
 }
 export interface Dashboard {
+  daily?: { day: string; lessons: number };
   lastReview?: {
     key: string;
     day: string;
@@ -86,6 +87,10 @@ export function parseDashboard(data: Dashboard) {
     !count(data.attributed) ||
     data.attributed > data.total ||
     !count(data.window) ||
+    (data.daily !== undefined &&
+      (!data.daily ||
+        typeof data.daily.day !== "string" ||
+        !count(data.daily.lessons))) ||
     (data.lastReview != null &&
       (typeof data.lastReview.key !== "string" ||
         data.lastReview.key.length !== 1 ||

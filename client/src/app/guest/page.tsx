@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AccountPanel } from "@/components/AccountPanel";
+import { DailyGoal } from "@/components/DailyGoal";
 import { Loading } from "@/components/Loading";
 import {
   guestHistory,
+  guestGoalKey,
   clearHistory,
   enableHistory,
   type Summary,
@@ -12,6 +14,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 
 export default function Guest() {
+  const day = new Date().toISOString().slice(0, 10);
   const { user, loading } = useAuth();
   const [rows, setRows] = useState<Summary[] | null>();
   const [error, setError] = useState("");
@@ -88,6 +91,13 @@ export default function Guest() {
                     </details>
                   )}
                 </section>
+              )}
+              {rows && (
+                <DailyGoal
+                  storageKey={guestGoalKey}
+                  lessons={rows.filter((r) => r.day === day).length}
+                  day={day}
+                />
               )}
               {confirm ? (
                 <div className="actions">

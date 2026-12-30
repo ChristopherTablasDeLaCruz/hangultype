@@ -92,3 +92,16 @@ def test_rolling_evidence_matches_recount_after_every_attempt():
                 days=len({s.day for s in entries}),
                 accuracy=round(100 * correct / total, 1) if total else None,
             )
+
+
+def test_day_counts_distinct_lessons_only():
+    from datetime import date
+
+    other = fact(4)
+    other["submission"]["lesson_id"] = "two"
+    rows = [fact(1), fact(2), fact(3, day=2), other]
+    assert dashboard(rows, date(1970, 1, 2))["daily"] == dict(
+        day="1970-01-02", lessons=2
+    )
+    assert dashboard(rows, date(1970, 1, 3))["daily"]["lessons"] == 1
+    assert dashboard(rows, date(1970, 1, 4))["daily"]["lessons"] == 0

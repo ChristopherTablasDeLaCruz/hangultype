@@ -103,6 +103,7 @@ class Skill:
 def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
     schedule: dict[str, Schedule] = {}
     today = today or datetime.now(UTC).date()
+    daily_lessons = set()
     last_review = None
     lessons = 0
     skills: dict[str, Skill] = defaultdict(Skill)
@@ -181,6 +182,8 @@ def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
                 due=state.due.isoformat() if state else None,
             )
             continue
+        if end.date() == today:
+            daily_lessons.add(attempt.lesson_id)
         lessons += 1
         recent.append(
             dict(
@@ -195,6 +198,7 @@ def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
     return dict(
         review=plan(reports, schedule, today),
         lastReview=last_review,
+        daily=dict(day=today.isoformat(),lessons=len(daily_lessons)),
         records=list(records.values()),
         version=VERSION,
         window=WINDOW,

@@ -53,6 +53,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - F14 [Writing practice](client/src/app/write/page.tsx) offers three original stories using lesson guidance and an in-memory free typing pad. Neither sends attempts or saves a guest score. The pad keeps its draft when switching modes on the page.
 
+- F12 Goals default to off. Guests with saving enabled and signed-in v2 users can choose 1, 2, 3 or 5 distinct lessons per UTC day. Preferences are browser-local and separated by account. Guest reset removes the guest goal. No streak penalties or notifications.
+
 ## Remaining milestone checks
 
 | Milestone | Remaining work |
