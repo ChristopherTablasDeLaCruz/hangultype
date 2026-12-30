@@ -27,10 +27,29 @@ export function LessonIntro({
   return (
     <section className="paper intro">
       <p className="lesson-label">
-        {warmup ? "Quick warm-up" : "Lesson " + lesson.id} · {totalLines}{" "}
-        {totalLines === 1 ? "line" : "lines"}
+        {lesson.activity === "assessment"
+          ? "Timed assessment"
+          : lesson.activity
+            ? "Targeted review"
+            : warmup
+              ? "Quick warm-up"
+              : "Lesson " + lesson.id}{" "}
+        · {totalLines} {totalLines === 1 ? "line" : "lines"}
       </p>
       <h1 className="botanical-title">{lesson.title}</h1>
+      {lesson.activity === "assessment" && (
+        <p>
+          Hints are off. Start typing to begin timing. Your final confirmation
+          stops the clock. Records require 90% accuracy and at least 10 seconds
+          without help.
+        </p>
+      )}
+      {lesson.activity === "adaptive" && (
+        <p>
+          Practice the highlighted skill. Use Show next key whenever you need
+          help.
+        </p>
+      )}
       {guided && lesson.instructions && <p>{lesson.instructions}</p>}
       {guided &&
         lesson.focusKeys.length > 0 &&

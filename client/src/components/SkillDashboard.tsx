@@ -62,7 +62,26 @@ export function SkillDashboard({
   }
   return (
     <section className="skills" aria-label="Key progress">
-      <h2>Key progress</h2>
+      <h2>Personal records</h2>
+      {data.records?.length ? (
+        data.records.map((r) => (
+          <p key={r.id}>
+            <Link
+              className="underline"
+              href={{ pathname: "/practice", query: { activity: r.id } }}
+            >
+              {r.title}
+            </Link>{" "}
+            · {r.wpm} corrected WPM · {r.accuracy}% · {r.day}
+          </p>
+        ))
+      ) : (
+        <p>No qualifying passage yet.</p>
+      )}
+      <Link href="/assessments" className="plain-button">
+        Timed assessments · Fixed v1 →
+      </Link>
+      <h2 className="mt-4">Key progress</h2>
       <p>
         {keys.filter((k) => data.skills[k].level === "mastered").length}{" "}
         mastered · {keys.length} observed · {data.attempts} verified{" "}

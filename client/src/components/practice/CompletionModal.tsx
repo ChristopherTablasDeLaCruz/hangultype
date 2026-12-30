@@ -3,6 +3,9 @@ import Link from "next/link";
 import { Icon } from "../Icon";
 
 interface CompletionProps {
+  activity?: "assessment" | "adaptive";
+  elapsed?: number;
+  signedIn?: boolean;
   wpm: number;
   accuracy: number;
   status: string;
@@ -28,6 +31,9 @@ export function CompletionModal({
   accuracy,
   status,
   onRetrySave,
+  activity,
+  elapsed = 0,
+  signedIn,
   onTryAgain,
   nextId,
   nextTitle,
@@ -52,12 +58,28 @@ export function CompletionModal({
           ref={focusResult}
           tabIndex={-1}
         >
-          {reviewing
-            ? "Review complete"
-            : warmup
-              ? "Warm-up complete"
-              : "Lesson complete"}
+          {activity === "assessment"
+            ? "Assessment complete"
+            : activity
+              ? "Targeted review complete"
+              : reviewing
+                ? "Review complete"
+                : warmup
+                  ? "Warm-up complete"
+                  : "Lesson complete"}
         </h2>
+        {activity === "assessment" && (
+          <>
+            <h3>
+              {wpm} corrected WPM · {accuracy}% accuracy
+            </h3>
+            <p>{(elapsed / 1000).toFixed(1)} seconds · Fixed v1</p>
+            <p className="note">
+              Each five required strokes count as one word. Retyping adds time
+              without adding words.
+            </p>
+          </>
+        )}
         <p role="status" className="note">
           {status}
         </p>
@@ -85,6 +107,16 @@ export function CompletionModal({
           </div>
         )}
         <div className="actions">
+          {activity && signedIn && (
+            <Link className="btn" href="/profile">
+              My progress
+            </Link>
+          )}
+          {activity === "assessment" && (
+            <Link className="btn light" href="/assessments">
+              More passages
+            </Link>
+          )}
           {nextId ? (
             <Link
               className={canReview ? "btn light" : "btn"}
@@ -107,16 +139,22 @@ export function CompletionModal({
             )
           )}
           <button onClick={onTryAgain} className="plain-button">
-            {warmup ? "Retry warm-up" : "Retry lesson"}
+            {activity
+              ? "Retry activity"
+              : warmup
+                ? "Retry warm-up"
+                : "Retry lesson"}
           </button>
           <Link href="/lessons" className="plain-button">
             All lessons
           </Link>
         </div>
-        <details>
-          <summary>{accuracy}% accuracy</summary>
-          <p>{wpm} words per minute</p>
-        </details>
+        {activity !== "assessment" && (
+          <details>
+            <summary>{accuracy}% accuracy</summary>
+            <p>{wpm} words per minute</p>
+          </details>
+        )}
       </section>
     </>
   );

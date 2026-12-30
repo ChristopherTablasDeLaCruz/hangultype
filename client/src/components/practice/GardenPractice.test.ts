@@ -299,3 +299,22 @@ it("keeps prior help visible when a learner switches to independent practice", (
     ).toContain("Independent practice");
   }
 });
+
+it("separates timed results from lesson scores", () => {
+  const result = renderToStaticMarkup(
+    createElement(CompletionModal, {
+      activity: "assessment",
+      elapsed: 20000,
+      wpm: 33,
+      accuracy: 96,
+      status: "Saved",
+      onTryAgain: vi.fn(),
+      review: [],
+      onReview: vi.fn(),
+      reviewing: false,
+    }),
+  );
+  expect(result).toContain("33 corrected WPM");
+  expect(result).toContain("20.0 seconds");
+  expect(result).not.toContain("Retry lesson");
+});

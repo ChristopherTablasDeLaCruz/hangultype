@@ -17,6 +17,14 @@ interface Skill {
   independent: Evidence;
 }
 export interface Dashboard {
+  records?: {
+    id: string;
+    title: string;
+    day: string;
+    wpm: number;
+    accuracy: number;
+    version: string;
+  }[];
   version: "stroke-v1";
   window: number;
   attempts: number;
@@ -70,6 +78,18 @@ export function parseDashboard(data: Dashboard) {
         s.overall.observations > 0 &&
         valid(s.independent),
     ) ||
+    (data.records !== undefined &&
+      (!Array.isArray(data.records) ||
+        !data.records.every(
+          (r) =>
+            r &&
+            typeof r.id === "string" &&
+            typeof r.day === "string" &&
+            typeof r.title === "string" &&
+            r.version === "fixed-v1" &&
+            count(r.wpm) &&
+            Number.isFinite(r.accuracy),
+        ))) ||
     !Array.isArray(data.recent) ||
     !data.recent.every(
       (r) =>

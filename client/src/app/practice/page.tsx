@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState, Suspense } from "react";
+import { api } from "@/lib/api";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Garden, GardenHeader } from "@/components/Garden";
 import { getWarmup } from "@/utils/typing/warmups";
@@ -39,6 +40,8 @@ interface SessionProps {
 
 function LessonSession(props: SessionProps) {
   const [mode, setMode] = useState<HintMode>(() => {
+    if (props.lesson.activity === "assessment") return "off";
+    if (props.lesson.activity === "adaptive") return "request";
     if (typeof window !== "undefined") {
       try {
         const saved = sessionStorage.getItem("hangultype.hints");
@@ -52,6 +55,7 @@ function LessonSession(props: SessionProps) {
   });
   function change(next: HintMode) {
     setMode(next);
+    if (props.lesson.activity) return;
     try {
       sessionStorage.setItem("hangultype.hints", next);
     } catch {
@@ -143,6 +147,7 @@ function PracticeRun({
     [finished, run.misses],
   );
 
+  const timed = lesson.activity === "assessment";
   const typing = !intro && !finished;
   return (
     <div className="garden-page">
@@ -164,7 +169,7 @@ function PracticeRun({
             lesson={lesson}
             warmup={warmup}
             mode={mode}
-            change={changeHints}
+            change={timed ? undefined : changeHints}
             firstStroke={current.strokes[0]}
             totalLines={lines.length}
             onStart={() => setIntro(false)}
@@ -172,6 +177,8 @@ function PracticeRun({
         ) : finished ? (
           <CompletionModal
             {...stats}
+            activity={lesson.activity}
+            signedIn={!!userId}
             status={
               review
                 ? "Practice only · Your lesson stats are unchanged."
@@ -184,7 +191,7 @@ function PracticeRun({
             lines={lines.length}
             nextId={next?.id}
             nextTitle={next?.title}
-            review={missed}
+            review={lesson.activity ? [] : missed}
             reviewing={!!review}
             onReview={() => restart([...missed, ...missed].join(" "))}
           />
@@ -197,11 +204,17 @@ function PracticeRun({
               <strong>
                 {review ? "Review" : "Line"} {index + 1} of {lines.length}
               </strong>
-              <PerformanceStats
-                wpm={stats.wpm}
-                accuracy={stats.accuracy}
-                progress={progress}
-              />
+              {timed ? (
+                <strong role="timer">
+                  {(stats.elapsed / 1000).toFixed(1)} s · {stats.accuracy}%
+                </strong>
+              ) : (
+                <PerformanceStats
+                  wpm={stats.wpm}
+                  accuracy={stats.accuracy}
+                  progress={progress}
+                />
+              )}
             </div>
             <div>
               {run.warning ? (
@@ -274,7 +287,7 @@ function PracticeRun({
               </div>
             )}
             <div className="hint-controls">
-              <HintSettings mode={mode} change={changeHints} />
+              {!timed && <HintSettings mode={mode} change={changeHints} />}
               {mode === "request" && (
                 <button
                   className="plain-button"
@@ -296,7 +309,10 @@ function PracticeRun({
                 Resume typing
               </button>
             </div>
-            {!review && !warmup && (
+            {timed && hintsUsed && (
+              <p className="note">Practice only · Keyboard help was opened.</p>
+            )}
+            {!timed && !review && !warmup && (
               <GuidanceStatus mode={mode} used={hintsUsed || guided} />
             )}
             {index > 0 && (
@@ -318,8 +334,46 @@ function PracticeRun({
   );
 }
 
+function Activity({ id }: { id: string }) {
+  const [lesson, setLesson] = useState<Lesson | null>();
+  const { user, loading } = useAuth();
+  useEffect(() => {
+    let active = true;
+    api.activity(id).then(
+      (row) => {
+        if (active) setLesson(row);
+      },
+      () => {
+        if (active) setLesson(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  if (lesson === null)
+    return (
+      <main className="paper">
+        <p role="alert">Activity unavailable.</p>
+        <Link className="btn" href="/lessons">
+          Pick a lesson
+        </Link>
+      </main>
+    );
+  if (loading || !lesson) return <p role="status">Loading activity…</p>;
+  return (
+    <LessonSession
+      key={user?.id ?? "guest"}
+      lesson={lesson}
+      userId={user?.id}
+    />
+  );
+}
+
 function PracticePageContent() {
   const id = useSearchParams().get("warmup");
+  const task = useSearchParams().get("activity");
+  if (task) return <Activity id={task} key={task} />;
   if (id === null) return <Curriculum />;
   const activity = getWarmup(id);
   if (activity) return <LessonSession key={id} {...activity} warmup />;

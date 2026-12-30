@@ -217,6 +217,11 @@ export default function LessonsPage() {
             </p>
           </div>
         )}
+        <div className="text-center mb-6">
+          <Link className="btn light" href="/assessments">
+            Timed assessments →
+          </Link>
+        </div>
         <Warmups />
         <div className="curriculum">
           {phases.map(([phase, title, hint]) => {
