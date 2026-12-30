@@ -1,11 +1,28 @@
+import type { Lesson } from "@/types/lesson";
 import Link from "next/link";
 import { Icon } from "./Icon";
 
 export interface LessonStats {
   completedCount: number;
   totalLessonCount: number;
+  phases?: { phase: Lesson["phase"]; total: number; done: number }[];
   avgWpm: number;
   avgAccuracy: number;
+  hasScores?: boolean;
+}
+
+export function phaseProgress(lessons: Lesson[], completed: Set<string>) {
+  const counts = new Map<
+    Lesson["phase"],
+    { phase: Lesson["phase"]; total: number; done: number }
+  >();
+  for (const { phase, id } of lessons) {
+    const row = counts.get(phase) ?? { phase, total: 0, done: 0 };
+    row.total++;
+    if (completed.has(id)) row.done++;
+    counts.set(phase, row);
+  }
+  return Array.from(counts.values());
 }
 
 export function ProfileSummary({
@@ -50,6 +67,24 @@ export function ProfileSummary({
                 ? "You finished every lesson! Pick a favorite to practice again."
                 : "Look how much you’ve practiced! Keep growing at your own pace."}
         </p>
+        {!!stats.phases?.length && (
+          <details>
+            <summary>Progress by phase</summary>
+            {stats.phases.map(({ phase, done, total }) => (
+              <div className="phase-count" key={phase}>
+                <span>{phase}</span>
+                <progress
+                  aria-label={phase + " lessons complete"}
+                  value={done}
+                  max={total}
+                />
+                <b>
+                  {done} / {total}
+                </b>
+              </div>
+            ))}
+          </details>
+        )}
       </div>
       <section className="profile-averages">
         <h2>My lesson averages</h2>
@@ -59,11 +94,11 @@ export function ProfileSummary({
         <dl>
           <div>
             <dt>Accuracy</dt>
-            <dd>{avgAccuracy}%</dd>
+            <dd>{stats.hasScores === false ? "—" : avgAccuracy + "%"}</dd>
           </div>
           <div>
             <dt>Words per minute</dt>
-            <dd>{avgWpm}</dd>
+            <dd>{stats.hasScores === false ? "—" : avgWpm}</dd>
           </div>
         </dl>
       </section>

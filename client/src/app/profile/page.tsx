@@ -9,7 +9,11 @@ import type { Lesson } from "@/types/lesson";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { AccountPanel } from "@/components/AccountPanel";
-import { ProfileSummary, type LessonStats } from "@/components/ProfileSummary";
+import {
+  phaseProgress,
+  ProfileSummary,
+  type LessonStats,
+} from "@/components/ProfileSummary";
 import Link from "next/link";
 
 export default function ProfilePage() {
@@ -54,6 +58,8 @@ export default function ProfilePage() {
           id: userId,
           lessons,
           stats: {
+            phases: phaseProgress(lessons, completed),
+            hasScores: completed.size > 0,
             completedCount: lessons.filter((lesson) => completed.has(lesson.id))
               .length,
             totalLessonCount: lessons.length,

@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { ProfileSummary } from "./ProfileSummary";
+import { warmups } from "@/utils/typing/warmups";
+import { phaseProgress, ProfileSummary } from "./ProfileSummary";
 
 function profile(completedCount: number, totalLessonCount: number) {
   return renderToStaticMarkup(
@@ -28,4 +29,11 @@ it("distinguishes an empty catalog from starting or finishing the lessons", () =
   expect(profile(0, 0)).not.toContain("finished every lesson");
   expect(profile(0, 12)).toContain("start your garden");
   expect(profile(12, 12)).toContain("finished every lesson");
+});
+
+it("counts current lessons by phase and ignores retired IDs", () => {
+  expect(phaseProgress(warmups, new Set(["vowels", "retired"]))).toEqual([
+    { phase: "foundation", done: 1, total: 2 },
+    { phase: "syllables", done: 0, total: 1 },
+  ]);
 });

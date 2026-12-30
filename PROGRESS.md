@@ -26,7 +26,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## M3 · Mastery and measurement
 
-- F08 My Stats adds an interactive keyboard, independent sample counts, targeted lesson links and speed or accuracy history when v2 saves are enabled. A separate retry keeps summary stats available if the dashboard request fails.
+- F08 My Stats shows completion by phase and leaves averages blank before the first score. It adds an interactive keyboard, independent sample counts, targeted lesson links and speed or accuracy history when v2 saves are enabled. A separate retry keeps summary stats available if the dashboard request fails.
 
 - B08 `GET /v2/me/dashboard` replays paginated, owner-scoped attempts and returns stroke evidence plus the last ten eligible lesson results. Apply migration 001 first. Optional index 003 runs outside a transaction. Profile full-history query cost before general rollout.
 
@@ -38,7 +38,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 | Milestone | Remaining work |
 | --- | --- |
-| M3 · Measurement | F06 already supports full, keys-only, on-request and off. Add fading and independent assessment eligibility. Build timed assessments and records (F07). Add analytics filters and phase progress (B08, F08). |
+| M3 · Measurement | F06 already supports full, keys-only, on-request and off. Add fading and independent assessment eligibility. Build timed assessments and records (F07). Add analytics filters (B08, F08). |
 | M4 · Personalized practice | Build adaptive drills (B06), scheduled review (B07) and a persistent feedback loop. Measure learning outcomes and service performance (B08–B10). Current missed-character review lasts one session. |
 | M5 · Access and engagement | Prioritize guest history and opt-in merge, bilingual UI, rewards, goals, placement and free or story typing (F09–F14) using learner feedback. Finish deployment and load-test work (B10). |
 | M6 · Classroom pilot | Confirm partner need and privacy requirements before building roles, assignments, reporting and personalized classroom activities (C01–C04). |
