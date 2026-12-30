@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Garden, GardenHeader } from "@/components/Garden";
 import { getWarmup } from "@/utils/typing/warmups";
 import Link from "next/link";
+import { HintMode, HintSettings } from "@/components/practice/Hints";
 import KoreanKeyboard from "@/components/KoreanKeyboard";
 import { CharacterDisplay } from "@/components/practice/CharacterDisplay";
 import { LessonIntro } from "@/components/practice/LessonIntro";
@@ -33,11 +34,33 @@ interface SessionProps {
 }
 
 function LessonSession(props: SessionProps) {
+  const [mode, setMode] = useState<HintMode>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = sessionStorage.getItem("hangultype.hints");
+        if (saved === "off" || saved === "keys" || saved === "request")
+          return saved;
+      } catch {
+        /* Storage is optional. */
+      }
+    }
+    return "full";
+  });
+  function change(next: HintMode) {
+    setMode(next);
+    try {
+      sessionStorage.setItem("hangultype.hints", next);
+    } catch {
+      /* Use in-memory setting. */
+    }
+  }
   const [review, setReview] = useState("");
   const [attempt, setAttempt] = useState(0);
   return (
     <PracticeRun
       key={attempt}
+      mode={mode}
+      change={change}
       {...props}
       review={review}
       restart={(text) => {
@@ -55,8 +78,12 @@ function PracticeRun({
   userId,
   review,
   restart,
+  mode,
+  change,
 }: SessionProps & {
   review: string;
+  mode: HintMode;
+  change: (mode: HintMode) => void;
   restart: (text: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,6 +103,15 @@ function PracticeRun({
     dismissWarning,
     finishLine,
   } = useKoreanTyping(lines);
+  const [revealed, setRevealed] = useState<typeof run.line | null>(null);
+  const guided =
+    mode === "full" ||
+    mode === "keys" ||
+    (mode === "request" && revealed === run.line);
+  function changeHints(next: HintMode) {
+    setRevealed(null);
+    change(next);
+  }
   const stats = usePerformanceTracking(
     run,
     finished,
@@ -113,6 +149,8 @@ function PracticeRun({
           <LessonIntro
             lesson={lesson}
             warmup={warmup}
+            mode={mode}
+            change={changeHints}
             firstStroke={current.strokes[0]}
             totalLines={lines.length}
             onStart={() => setIntro(false)}
@@ -163,7 +201,8 @@ function PracticeRun({
               ) : (
                 <GuidanceMessage
                   guidance={guidance}
-                  fingers
+                  hiddenCue={!guided}
+                  fingers={mode === "full"}
                   commit={commit}
                   done={!!run.end}
                   invalid={run.line.invalid}
@@ -202,34 +241,58 @@ function PracticeRun({
                   Finish line
                 </button>
               )}
-              {index > 0 && (
-                <p className="note mt-4 break-all">
-                  Previous ·{" "}
-                  <span lang="ko">{lines[index - 1].chars.join("")}</span>
-                </p>
-              )}
-              {lines[index + 1] && (
-                <p className="note mt-4 break-all">
-                  Up next ·{" "}
-                  <span lang="ko">{lines[index + 1].chars.join("")}</span>
-                </p>
-              )}
             </div>
-            <div
-              aria-hidden="true"
-              onClick={() => inputRef.current?.focus()}
-              className="hidden sm:block mt-6 mx-auto w-full max-w-3xl pb-6"
-            >
-              <KoreanKeyboard
-                activeKeys={activeKeys}
-                guideKeys={guidance.keys}
-                focusKeys={lesson.focusKeys}
-                showHands
-                numberRow={/[0-9!@#$%^&*()_-]/.test(lesson.targetText)}
-                stroke={current.strokes[run.line.matched]}
-                shiftActive={shiftPressed}
-              />
+            {guided && (
+              <div
+                aria-hidden="true"
+                onClick={() => inputRef.current?.focus()}
+                className="hidden sm:block mt-4 mx-auto w-full max-w-3xl"
+              >
+                <KoreanKeyboard
+                  activeKeys={activeKeys}
+                  guideKeys={guidance.keys}
+                  focusKeys={lesson.focusKeys}
+                  showHands={mode === "full"}
+                  numberRow={/[0-9!@#$%^&*()_-]/.test(lesson.targetText)}
+                  stroke={current.strokes[run.line.matched]}
+                  shiftActive={shiftPressed}
+                />
+              </div>
+            )}
+            <div className="hint-controls">
+              <HintSettings mode={mode} change={changeHints} />
+              {mode === "request" && (
+                <button
+                  className="plain-button"
+                  // Keep the IME composing while the learner requests a hint.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setRevealed(run.line);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  Show next key
+                </button>
+              )}
+              <button
+                className="plain-button"
+                onClick={() => inputRef.current?.focus()}
+              >
+                Resume typing
+              </button>
             </div>
+            {index > 0 && (
+              <p className="note mt-4 break-all">
+                Previous ·{" "}
+                <span lang="ko">{lines[index - 1].chars.join("")}</span>
+              </p>
+            )}
+            {lines[index + 1] && (
+              <p className="note mt-4 break-all">
+                Up next ·{" "}
+                <span lang="ko">{lines[index + 1].chars.join("")}</span>
+              </p>
+            )}
           </>
         )}
       </main>
