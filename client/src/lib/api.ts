@@ -85,6 +85,9 @@ interface Progress {
 }
 
 export const api = {
+  async sampleDashboard() {
+    return parseDashboard(await fetchJSON<Dashboard>("/demo/dashboard"));
+  },
   async dashboard(userId: string) {
     return parseDashboard(
       await fetchJSON<Dashboard>("/v2/me/dashboard", {

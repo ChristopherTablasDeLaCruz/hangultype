@@ -25,3 +25,56 @@ def lessons():
             row["id"].rsplit(".", 1)[0]
         ]
     return rows
+
+
+@app.get("/demo/dashboard")
+def sample_dashboard():
+    """Synthetic attempts computed from public targets, isolated from saved scores."""
+    from collections import Counter
+    from hashlib import sha256
+    from uuid import UUID
+
+    from .curriculum import strokes
+    from .mastery import dashboard
+
+    catalog = {
+        lesson["id"]: lesson["content_json"]["targetText"] for lesson in lessons()
+    }
+    rows = []
+    ids = ["1.1.2", "1.1.5", "1.2.3", "1.3.6", "2.3.1", "2.4.1"] * 4
+    for i, name in enumerate(ids):
+        target = catalog[name]
+        counts = Counter(strokes(target))
+        buckets = {
+            k: dict(
+                correct=n,
+                errors=(
+                    i % 3 + 1 if k in "ㄲㅓ" else int(k in "ㄱㅁㅗ" and i % 2 == 0)
+                ),
+            )
+            for k, n in counts.items()
+        }
+        errors = sum(b["errors"] for b in buckets.values())
+        start = 1767225600000 + (i // 4) * 86400000 + i * 60000
+        rows.append(
+            dict(
+                verified=True,
+                submission=dict(
+                    client_submission_id=str(UUID(int=i, version=4)),
+                    lesson_id=name,
+                    start_time=start,
+                    end_time=start + 36000 - i * 650,
+                    target_sha256=sha256(target.encode()).hexdigest(),
+                    mode="lesson",
+                    scoring_version="attempted-v1",
+                    mapping_version="two-set-v1",
+                    total_keystrokes=sum(counts.values()) + errors,
+                    error_count=errors,
+                    hint_mode="full" if i < 6 else "off",
+                    hints_used=i < 6,
+                    strokes=buckets,
+                    unattributed=dict(correct=0, errors=0),
+                ),
+            )
+        )
+    return dashboard(rows)

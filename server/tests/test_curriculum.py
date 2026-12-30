@@ -75,3 +75,17 @@ def test_stale_exceptions(field):
         plan["difficultyResets"].append("1.1.1")
     with pytest.raises(ValueError, match=field):
         validate(read_rows(ROOT / "v2.csv"), plan)
+
+
+def test_sample_only_in_preview():
+    from app.main import app
+    from app.preview import sample_dashboard
+
+    assert "/demo/dashboard" not in app.openapi()["paths"]
+    report = sample_dashboard()
+    assert report["attempts"] == 24
+    assert {s["level"] for s in report["skills"].values()} == {
+        "learning",
+        "proficient",
+        "mastered",
+    }

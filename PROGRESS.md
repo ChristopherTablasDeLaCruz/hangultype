@@ -1,6 +1,6 @@
 # HangulType delivery progress
 
-**M1 is in validation.** The 150-lesson candidate is available in the local guest preview. M2 saves are implemented behind a flag. The public catalog and default save path remain unchanged.
+**M1 is in validation. M2 and the first M3 features are ready for staging checks.** The 150-lesson candidate is available in the local guest preview. M2 saves are implemented behind a flag. The public catalog and default save path remain unchanged.
 
 This tracker uses the milestone and feature IDs from the product and backend design draft. A feature that works locally can still have release checks open.
 
@@ -26,7 +26,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## M3 · Mastery and measurement
 
-- F08 My Stats shows completion by phase and leaves averages blank before the first score. It adds an interactive keyboard, independent sample counts, targeted lesson links and speed or accuracy history when v2 saves are enabled. A separate retry keeps summary stats available if the dashboard request fails.
+- F08 My Stats shows completion by phase and leaves averages blank before the first score. Explore the [local sample dashboard](http://127.0.0.1:3000/profile/demo) with 24 synthetic attempts. The signed-in view adds an interactive keyboard, independent sample counts, targeted lesson links and speed or accuracy history when v2 saves are enabled. A separate retry keeps summary stats available if the dashboard request fails.
 
 - B08 `GET /v2/me/dashboard` replays paginated, owner-scoped attempts and returns stroke evidence plus the last ten eligible lesson results. Apply migration 001 first. Optional index 003 runs outside a transaction. Profile full-history query cost before general rollout.
 
@@ -45,6 +45,6 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## Verification for candidate v2-candidate.3
 
-- The exhaustive client run passed 298 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. Native IME testing is still open.
-- The local backend run passed 66 tests with 88.81% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Hosted Supabase policies still need verification.
+- The exhaustive client run passed 302 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. Native IME testing is still open.
+- The local backend run passed 74 tests with 90.68% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Hosted Supabase policies still need verification.
 - The client build, TypeScript, ESLint, curriculum manifest, Ruff and mypy checks passed. [Reproduction and rollout instructions](curriculum/README.md) include the optional exhaustive run.

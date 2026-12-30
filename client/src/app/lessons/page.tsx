@@ -162,6 +162,15 @@ export default function LessonsPage() {
                 <Link className="underline" href="/login">
                   Sign in to track overall progress
                 </Link>
+                {process.env.NEXT_PUBLIC_GUEST_PREVIEW === "true" && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <Link className="underline" href="/profile/demo">
+                      Explore sample stats
+                    </Link>
+                  </>
+                )}
               </p>
             ) : !result?.completed ? (
               <p role="status">

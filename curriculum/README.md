@@ -18,10 +18,11 @@ In another terminal, from `client/` with npm dependencies installed, run the gue
 NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co \
 NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy \
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 \
+NEXT_PUBLIC_GUEST_PREVIEW=true \
 npm run dev -- -H 127.0.0.1
 ```
 
-Visit [the lesson path](http://127.0.0.1:3000/lessons). The preview exposes only the lesson read endpoint. Use guest practice. For regular development restart with the normal client configuration and `app.main:app`.
+Visit [the lesson path](http://127.0.0.1:3000/lessons). The preview exposes lesson reads and a synthetic [dashboard](http://127.0.0.1:3000/profile/demo) calculated from 24 sample attempts. Leave NEXT_PUBLIC_GUEST_PREVIEW unset in production. Use guest practice. For regular development restart with the normal client configuration and `app.main:app`.
 
 ## Review changes before staging (F01, B01)
 
