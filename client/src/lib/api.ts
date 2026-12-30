@@ -14,6 +14,12 @@ async function authHeaders(userId: string) {
   return { Authorization: `Bearer ${session.access_token}` };
 }
 
+export class ApiError extends Error {
+  constructor(public status: number) {
+    super(`API request failed (${status})`);
+  }
+}
+
 async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
@@ -23,8 +29,7 @@ async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
       cache: "no-store",
       signal: controller.signal,
     });
-    if (!response.ok)
-      throw new Error(`API request failed (${response.status})`);
+    if (!response.ok) throw new ApiError(response.status);
     return await response.json();
   } finally {
     clearTimeout(timer);
@@ -61,6 +66,7 @@ function mapLesson(row: DBLesson): Lesson {
         : undefined,
     lessonNumber: row.lesson_number,
     difficulty: row.difficulty as Lesson["difficulty"],
+    sourceTarget: content.targetText,
     targetText: normalizeHangul(content.targetText)
       .trim()
       .replace(/[^\S ]+/gu, " "),
@@ -107,12 +113,13 @@ export const api = {
       end_time: number;
       total_keystrokes: number;
       error_count: number;
+      client_submission_id?: string;
     },
   ) {
     const result = await fetchJSON<{
       status: string;
-      data: { verified: boolean };
-    }>("/attempts", {
+      data: { verified: boolean; client_submission_id?: string };
+    }>(data.client_submission_id ? "/v2/attempts" : "/attempts", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -122,6 +129,8 @@ export const api = {
     });
     if (
       result.status !== "success" ||
+      (data.client_submission_id &&
+        result.data?.client_submission_id !== data.client_submission_id) ||
       typeof result.data?.verified !== "boolean"
     ) {
       throw new Error("Invalid save confirmation");

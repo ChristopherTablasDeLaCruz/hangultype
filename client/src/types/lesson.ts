@@ -26,6 +26,7 @@ export interface Lesson {
   unitTitle?: string;
 
   targetText: string;
+  sourceTarget?: string;
   instructions: string;
 
   focusKeys: string[];

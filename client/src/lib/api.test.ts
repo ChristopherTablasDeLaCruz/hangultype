@@ -147,3 +147,23 @@ it("preserves intentional spaces in typing drills", async () => {
   );
   expect((await api.getLessons())[0].targetText).toBe("ㅗ  ㅓ");
 });
+
+it("requires a matching v2 receipt and never falls back to an unkeyed save", async () => {
+  session.mockResolvedValue({
+    data: { session: { user: { id: "user" }, access_token: "test" } },
+  });
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(
+      Response.json({
+        status: "success",
+        data: { verified: true, client_submission_id: "other" },
+      }),
+    );
+  vi.stubGlobal("fetch", fetch);
+  await expect(
+    api.submitAttempt("user", { ...payload, client_submission_id: "original" }),
+  ).rejects.toThrow("Invalid save confirmation");
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(fetch.mock.calls[0][0]).toMatch(/\/v2\/attempts$/);
+});
