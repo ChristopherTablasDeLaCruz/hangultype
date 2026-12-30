@@ -501,21 +501,40 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
 }
 .keyboard { border-radius: 1.5rem; background: #e3eedb; box-shadow: inset 0 -4px #cedfc4; padding: 1.1rem; user-select: none; }
 /* A is a quarter key to the right of Q, Z is half a key past A. */
-.key-row { display: grid; grid-template-columns: repeat(53, 1fr); }
-.key-row:first-child div:first-child { grid-column: 7 / span 4; }
-.key-row:nth-child(2) div:first-child { grid-column: 8 / span 4; }
-.key-row div[data-key="shift"]:first-child { grid-column: span 9; }
-.key-row div[data-key="shift"]:last-child { grid-column: span 10; }
-.key-row div[data-key="backspace"] { grid-column: span 7; }
+.keyboard-layout { --row-height: 3.65rem; position: relative; isolation: isolate; }
+/* Anchor the hands to the three letter rows and Space, even with a number row. */
+.hand-layer { position: absolute; inset: auto 0 0; height: calc(3 * var(--row-height) + 4.5rem); pointer-events: none; }
+.keyboard-hands {
+  position: absolute;
+  inset: -30% 0 auto;
+  width: 100%;
+  height: 170%;
+  pointer-events: none;
+  mask-image: linear-gradient(black 76%, transparent 100%);
+}
+.key-label { position: relative; z-index: 1; }
+.key-label small { display: block; }
+@media (min-width: 640px) and (pointer: fine) {
+  .keyboard:has(.keyboard-hands) { margin-bottom: 3.7rem; }
+  .keyboard:has(.keyboard-hands) [data-active=false] .key-label {
+    paint-order: stroke fill;
+    -webkit-text-stroke: 3px rgb(255 255 255 / .80);
+  }
+  .keyboard:has(.keyboard-hands) [data-guide=true] .key-label {
+    -webkit-text-stroke-color: rgb(255 235 155 / .85);
+  }
+  .typing-box { container-type: inline-size; }
+  .characters[data-long=true] { column-gap: .22rem; font-size: clamp(1.25rem, 3.5cqi, 1.875rem); }
+}
+.key-row { display: grid; grid-template-columns: repeat(57, minmax(0, 1fr)); }
 .key-row + .key-row { margin-top: .5rem; }
 .key-row div {
   background: white;
   border: 1px solid #bdccba;
   border-bottom-width: 4px;
   border-radius: .65rem;
-  grid-column: span 4;
   margin-inline: .18rem;
-  height: 3.65rem;
+  height: var(--row-height);
   display: grid;
   align-content: center;
   font-size: 1.4rem;
@@ -525,7 +544,7 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
 .key-row small { font-size: .8rem; }
 
 .key-row div[data-key="shift"] { font-size: 1rem; }
-.key-row div[data-key="space"] { grid-column: 15 / span 24; height: 3rem; font-size: 1rem; }
+.key-row div[data-key="space"] { height: 3rem; font-size: 1rem; }
 .key-row div[data-focus=true] { background: #e0f5ce; }
 .key-row div[data-guide=true] { background: #ffe377; border-color: #825619; outline: 2px solid #825619; }
 .key-row div[data-active=true] { background: var(--green); color: white; }
@@ -607,7 +626,8 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
   .practice { padding-top: calc(var(--nav-space) + .5rem); }
   .practice .line-info { margin: .25rem auto; }
   .keyboard { padding-block: .85rem; }
-  .key-row div { height: 3.25rem; }
+  .keyboard-layout { --row-height: 3.25rem; }
+  .typing-box { padding-block: .85rem 1.95rem; }
   .activity { padding-bottom: 1.6rem; }
   .activity .result { padding-block: 1.2rem; }
   .result > * + * { margin-top: .7rem; }

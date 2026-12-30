@@ -163,6 +163,7 @@ function PracticeRun({
               ) : (
                 <GuidanceMessage
                   guidance={guidance}
+                  fingers
                   commit={commit}
                   done={!!run.end}
                   invalid={run.line.invalid}
@@ -223,6 +224,9 @@ function PracticeRun({
                 activeKeys={activeKeys}
                 guideKeys={guidance.keys}
                 focusKeys={lesson.focusKeys}
+                showHands
+                numberRow={/[0-9!@#$%^&*()_-]/.test(lesson.targetText)}
+                stroke={current.strokes[run.line.matched]}
                 shiftActive={shiftPressed}
               />
             </div>
