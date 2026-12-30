@@ -6,6 +6,7 @@ interface CompletionProps {
   wpm: number;
   accuracy: number;
   status: string;
+  onRetrySave?: () => void;
   onTryAgain: () => void;
   nextId?: string;
   nextTitle?: string;
@@ -26,6 +27,7 @@ export function CompletionModal({
   wpm,
   accuracy,
   status,
+  onRetrySave,
   onTryAgain,
   nextId,
   nextTitle,
@@ -59,6 +61,11 @@ export function CompletionModal({
         <p role="status" className="note">
           {status}
         </p>
+        {onRetrySave && (
+          <button className="btn light" onClick={onRetrySave}>
+            Retry save
+          </button>
+        )}
         {canReview && (
           <div className="review">
             <h3>

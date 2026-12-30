@@ -108,14 +108,19 @@ function PracticeRun({
     mode === "full" ||
     mode === "keys" ||
     (mode === "request" && revealed === run.line);
+  // The guided introduction itself exposes the first key.
+  const [hintsUsed, setHintsUsed] = useState(guided);
   function changeHints(next: HintMode) {
+    if (next === "keys" || next === "full") setHintsUsed(true);
     setRevealed(null);
     change(next);
   }
   const stats = usePerformanceTracking(
     run,
     finished,
-    lesson.id,
+    lesson,
+    mode,
+    hintsUsed || guided,
     review || warmup ? undefined : userId,
   );
   const current = lines[index];
@@ -267,6 +272,7 @@ function PracticeRun({
                   // Keep the IME composing while the learner requests a hint.
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
+                    setHintsUsed(true);
                     setRevealed(run.line);
                     inputRef.current?.focus();
                   }}

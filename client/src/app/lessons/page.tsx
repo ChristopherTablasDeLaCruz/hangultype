@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lesson } from "@/types/lesson";
 import { learningPath } from "@/utils/typing/path";
+import { reliableSaves, retryPending } from "@/lib/submissions";
 import { api } from "@/lib/api";
 import { createClient } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -26,6 +27,7 @@ export default function LessonsPage() {
     completed?: string[];
   }>();
   const userId = user?.id;
+  const [refresh, setRefresh] = useState(0);
   const [signOutFailed, setSignOutFailed] = useState(false);
 
   useEffect(() => {
@@ -65,6 +67,22 @@ export default function LessonsPage() {
     }
     return () => {
       active = false;
+    };
+  }, [userId, refresh]);
+
+  useEffect(() => {
+    if (!userId || !reliableSaves) return;
+    let active = true;
+    const retry = () => {
+      retryPending(userId).then((saved) => {
+        if (active && saved) setRefresh((n) => n + 1);
+      });
+    };
+    retry();
+    window.addEventListener("online", retry);
+    return () => {
+      active = false;
+      window.removeEventListener("online", retry);
     };
   }, [userId]);
 

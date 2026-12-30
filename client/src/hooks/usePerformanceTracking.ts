@@ -4,15 +4,28 @@ import {
   calculateKeystrokeAccuracy,
 } from "@/utils/typing/accuracy";
 import { Run } from "@/utils/typing/practice";
+import type { HintMode } from "@/components/practice/Hints";
+import type { Lesson } from "@/types/lesson";
+import {
+  counts,
+  deliver,
+  permanent,
+  reliableSaves,
+  submission,
+  Submission,
+} from "@/lib/submissions";
 import { api } from "@/lib/api";
 
 export function usePerformanceTracking(
   run: Run,
   finished: boolean,
-  lessonId: string,
+  lesson: Lesson,
+  mode: HintMode,
+  hintsUsed: boolean,
   userId?: string,
 ) {
   const [status, setStatus] = useState("Saving progress…");
+  const [pending, setPending] = useState<Submission>();
   const submitted = useRef(false);
   const [, tick] = useState(0);
   useEffect(() => {
@@ -28,6 +41,25 @@ export function usePerformanceTracking(
       : 0;
   const accuracy = calculateKeystrokeAccuracy(run.total, run.errors);
 
+  // Keep sending after navigation, even if hashing finishes after unmount.
+  async function send(owner: string, body: Submission) {
+    setPending(undefined);
+    setStatus("Saving progress…");
+    try {
+      const { data } = await deliver(owner, body);
+      setStatus(resultMessage(data.verified));
+    } catch (error) {
+      if (permanent(error)) {
+        setStatus(
+          "This result couldn’t be accepted. Reload the lesson before trying again.",
+        );
+      } else {
+        setStatus("Couldn’t confirm the save. Check your connection.");
+        setPending(body);
+      }
+    }
+  }
+
   useEffect(() => {
     if (!finished || !userId || submitted.current) return;
     submitted.current = true;
@@ -37,31 +69,35 @@ export function usePerformanceTracking(
       );
       return;
     }
-    api
-      .submitAttempt(userId, {
-        lesson_id: lessonId,
-        start_time: run.start,
-        end_time: run.end,
-        total_keystrokes: run.total,
-        error_count: run.errors,
-      })
-      .then(
-        ({ data }) =>
+    if (reliableSaves) {
+      submission(run, lesson, mode, hintsUsed).then(
+        (body) => send(userId, body),
+        () =>
           setStatus(
-            data.verified
-              ? "Progress saved."
-              : "Speed exceeded the verification limit. This run won’t count toward progress.",
+            "Couldn’t prepare this save. Please use a secure connection.",
           ),
+      );
+    } else {
+      api.submitAttempt(userId, counts(run, lesson)).then(
+        ({ data }) => setStatus(resultMessage(data.verified)),
         () =>
           setStatus(
             "Couldn’t confirm the save. Check My Stats before retrying.",
           ),
       );
-  }, [finished, run, lessonId, userId]);
+    }
+  }, [finished, run, lesson, mode, hintsUsed, userId]);
 
   return {
+    onRetrySave: pending && userId ? () => send(userId, pending) : undefined,
     wpm,
     accuracy,
     status: userId ? status : "Guest session · Progress isn’t saved.",
   };
+}
+
+function resultMessage(verified: boolean) {
+  return verified
+    ? "Progress saved."
+    : "Speed exceeded the verification limit. This run won’t count toward progress.";
 }
