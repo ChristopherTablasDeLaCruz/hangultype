@@ -1,4 +1,4 @@
-import { GuidanceStatus } from "./Hints";
+import { effectiveHints, GuidanceStatus } from "./Hints";
 import { LessonIntro } from "./LessonIntro";
 import { KeyboardWarning } from "./KeyboardWarning";
 import { createElement } from "react";
@@ -317,4 +317,11 @@ it("separates timed results from lesson scores", () => {
   expect(result).toContain("33 corrected WPM");
   expect(result).toContain("20.0 seconds");
   expect(result).not.toContain("Retry lesson");
+});
+
+it("reduces help in thirds and respects explicit settings", () => {
+  expect(
+    [0, 3, 4, 7, 8, 11].map((done) => effectiveHints("fade", done, 12)),
+  ).toEqual(["full", "full", "keys", "keys", "request", "request"]);
+  expect(effectiveHints("off", 0, 12)).toBe("off");
 });

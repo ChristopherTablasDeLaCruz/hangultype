@@ -1,4 +1,12 @@
-export type HintMode = "full" | "keys" | "request" | "off";
+export type HintMode = "full" | "keys" | "request" | "off" | "fade";
+export function effectiveHints(
+  mode: HintMode,
+  done: number,
+  total: number,
+): Exclude<HintMode, "fade"> {
+  if (mode !== "fade") return mode;
+  return done * 3 < total ? "full" : done * 3 < 2 * total ? "keys" : "request";
+}
 export function HintSettings({
   mode,
   change,
@@ -14,6 +22,7 @@ export function HintSettings({
         onChange={(event) => change(event.target.value as HintMode)}
       >
         <option value="full">Keys & fingers</option>
+        <option value="fade">Fade as I type</option>
         <option value="keys">Keys only</option>
         <option value="request">On request</option>
         <option value="off">Off</option>

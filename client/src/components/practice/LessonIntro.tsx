@@ -22,7 +22,7 @@ export function LessonIntro({
   mode = "full",
   change,
 }: LessonIntroProps) {
-  const guided = mode === "full" || mode === "keys";
+  const guided = mode === "fade" || mode === "full" || mode === "keys";
   const key = keyName(firstStroke);
   return (
     <section className="paper intro">
@@ -75,7 +75,13 @@ export function LessonIntro({
         )}
       </p>
       {change && <HintSettings mode={mode} change={change} />}
-      {mode === "full" && <HomeRow />}
+      {mode === "fade" && (
+        <p>
+          Start with hands and keys. After one third, only keys appear. In the
+          last third, ask for hints as needed.
+        </p>
+      )}
+      {(mode === "full" || mode === "fade") && <HomeRow />}
       <button className="btn start" autoFocus onClick={onStart}>
         Let’s type <Icon name="arrow" />
       </button>

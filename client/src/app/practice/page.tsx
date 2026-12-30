@@ -7,6 +7,7 @@ import { Garden, GardenHeader } from "@/components/Garden";
 import { getWarmup } from "@/utils/typing/warmups";
 import Link from "next/link";
 import {
+  effectiveHints,
   GuidanceStatus,
   HintMode,
   HintSettings,
@@ -45,7 +46,12 @@ function LessonSession(props: SessionProps) {
     if (typeof window !== "undefined") {
       try {
         const saved = sessionStorage.getItem("hangultype.hints");
-        if (saved === "off" || saved === "keys" || saved === "request")
+        if (
+          saved === "fade" ||
+          saved === "off" ||
+          saved === "keys" ||
+          saved === "request"
+        )
           return saved;
       } catch {
         /* Storage is optional. */
@@ -86,7 +92,7 @@ function PracticeRun({
   userId,
   review,
   restart,
-  mode,
+  mode: preference,
   change,
 }: SessionProps & {
   review: string;
@@ -112,6 +118,17 @@ function PracticeRun({
     finishLine,
   } = useKoreanTyping(lines);
   const [revealed, setRevealed] = useState<typeof run.line | null>(null);
+  const current = lines[index];
+  const offsets = useMemo(() => {
+    const counts = [0];
+    for (const line of lines)
+      counts.push(counts[counts.length - 1] + line.strokes.length);
+    return counts;
+  }, [lines]);
+  const total = offsets[lines.length];
+  const previous = offsets[index];
+  const progress = progressPercent(previous, run.line, total, finished);
+  const mode = effectiveHints(preference, progress, 100);
   const guided =
     mode === "full" ||
     mode === "keys" ||
@@ -119,7 +136,8 @@ function PracticeRun({
   // The guided introduction itself exposes the first key.
   const [hintsUsed, setHintsUsed] = useState(guided);
   function changeHints(next: HintMode) {
-    if (next === "keys" || next === "full") setHintsUsed(true);
+    if (next === "fade" || next === "keys" || next === "full")
+      setHintsUsed(true);
     setRevealed(null);
     change(next);
   }
@@ -131,16 +149,6 @@ function PracticeRun({
     hintsUsed || guided,
     review || warmup ? undefined : userId,
   );
-  const current = lines[index];
-  const offsets = useMemo(() => {
-    const counts = [0];
-    for (const line of lines)
-      counts.push(counts[counts.length - 1] + line.strokes.length);
-    return counts;
-  }, [lines]);
-  const total = offsets[lines.length];
-  const previous = offsets[index];
-  const progress = progressPercent(previous, run.line, total, finished);
   const commit = run.line.complete && run.composing;
   const missed = useMemo(
     () => (finished ? reviewCharacters(run.misses) : []),
@@ -168,7 +176,7 @@ function PracticeRun({
           <LessonIntro
             lesson={lesson}
             warmup={warmup}
-            mode={mode}
+            mode={preference}
             change={timed ? undefined : changeHints}
             firstStroke={current.strokes[0]}
             totalLines={lines.length}
@@ -287,7 +295,9 @@ function PracticeRun({
               </div>
             )}
             <div className="hint-controls">
-              {!timed && <HintSettings mode={mode} change={changeHints} />}
+              {!timed && (
+                <HintSettings mode={preference} change={changeHints} />
+              )}
               {mode === "request" && (
                 <button
                   className="plain-button"
