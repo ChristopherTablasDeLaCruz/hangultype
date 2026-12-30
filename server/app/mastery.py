@@ -102,6 +102,8 @@ class Skill:
 
 def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
     schedule: dict[str, Schedule] = {}
+    today = today or datetime.now(UTC).date()
+    last_review = None
     lessons = 0
     skills: dict[str, Skill] = defaultdict(Skill)
     seen = set()
@@ -156,11 +158,28 @@ def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
             if key not in schedule and group.observations >= 5:
                 wait = 0 if group.report()["accuracy"] < 90 else 1
                 schedule[key] = Schedule(end.date() + timedelta(days=wait))
-            if task and key == task["focusKeys"][0] and key in schedule and size >= 2:
-                schedule[key].review(
-                    end.date(), independent and count.correct * 100 >= 90 * size
-                )
         if task:
+            key = task["focusKeys"][0]
+            bucket = attempt.strokes.get(key)
+            correct = bucket.correct if bucket else 0
+            size = correct + bucket.errors if bucket else 0
+            state = schedule.get(key)
+            outcome = "unchanged"
+            if state and size >= 2:
+                success = independent and correct * 100 >= 90 * size
+                before = state.reviews
+                state.review(end.date(), success)
+                if state.reviews != before:
+                    outcome = "advanced" if success else "retry"
+            last_review = dict(
+                key=key,
+                day=day,
+                correct=correct,
+                total=size,
+                independent=independent,
+                outcome=outcome,
+                due=state.due.isoformat() if state else None,
+            )
             continue
         lessons += 1
         recent.append(
@@ -174,7 +193,8 @@ def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
         )
     reports = {k: v.report() for k, v in skills.items()}
     return dict(
-        review=plan(reports, schedule, today or datetime.now(UTC).date()),
+        review=plan(reports, schedule, today),
+        lastReview=last_review,
         records=list(records.values()),
         version=VERSION,
         window=WINDOW,

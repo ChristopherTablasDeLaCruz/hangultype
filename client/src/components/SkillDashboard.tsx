@@ -81,7 +81,7 @@ export function SkillDashboard({
   }
   return (
     <section className="skills" aria-label="Key progress">
-      <DailyReview plan={data.review} />
+      <DailyReview plan={data.review} last={data.lastReview} />
       <h2 id="records" tabIndex={-1}>
         Personal records
       </h2>

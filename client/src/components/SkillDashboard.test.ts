@@ -99,3 +99,21 @@ it("offers a due exercise with an explanation and a lesson fallback", () => {
   expect(html).toContain('dateTime="2026-12-30"');
   expect(html).toContain('id="records"');
 });
+
+it("shows the scheduled outcome separately from total accuracy", () => {
+  const html = render({
+    ...empty,
+    review: { due: 0, items: [] },
+    lastReview: {
+      key: "ㅓ",
+      day: "2026-12-30",
+      total: 3,
+      correct: 3,
+      independent: false,
+      outcome: "retry",
+      due: "2026-12-31",
+    },
+  });
+  expect(html).toContain("Guided · 3 of 3 correct");
+  expect(html).toContain("Due 2026-12-31 UTC");
+});

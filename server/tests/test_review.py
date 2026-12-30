@@ -79,4 +79,12 @@ def test_review_replay():
         report = dashboard(facts, date(1970, 1, day + 1))
         assert report["review"]["items"][0]["due"] == due
         assert report["attempts"] == 1
+        assert report["lastReview"]["due"] == due
+        assert report["lastReview"]["outcome"] == ("retry" if day == 6 else "advanced")
+        assert report["lastReview"]["total"] == 9
     assert report["skills"]["ㄲ"]["overall"]["attempts"] == 4
+
+    facts.append(row(6, "adaptive", item["id"], item["targetText"]))
+    assert dashboard(facts)["lastReview"]["outcome"] == "unchanged"
+    facts[-1]["submission"].update(strokes={}, unattributed=dict(correct=10, errors=0))
+    assert dashboard(facts)["lastReview"]["total"] == 0

@@ -17,6 +17,15 @@ interface Skill {
   independent: Evidence;
 }
 export interface Dashboard {
+  lastReview?: {
+    key: string;
+    day: string;
+    total: number;
+    correct: number;
+    independent: boolean;
+    outcome: "advanced" | "retry" | "unchanged";
+    due: string | null;
+  } | null;
   review?: {
     due: number;
     items: {
@@ -77,6 +86,17 @@ export function parseDashboard(data: Dashboard) {
     !count(data.attributed) ||
     data.attributed > data.total ||
     !count(data.window) ||
+    (data.lastReview != null &&
+      (typeof data.lastReview.key !== "string" ||
+        data.lastReview.key.length !== 1 ||
+        typeof data.lastReview.day !== "string" ||
+        !count(data.lastReview.total) ||
+        !count(data.lastReview.correct) ||
+        data.lastReview.correct > data.lastReview.total ||
+        typeof data.lastReview.independent !== "boolean" ||
+        !["advanced", "retry", "unchanged"].includes(data.lastReview.outcome) ||
+        (data.lastReview.due !== null &&
+          typeof data.lastReview.due !== "string"))) ||
     (data.review !== undefined &&
       (!data.review ||
         !count(data.review.due) ||

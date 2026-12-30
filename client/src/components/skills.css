@@ -240,3 +240,10 @@
 .daily-review small {
   color: var(--muted);
 }
+.review-receipt {
+  margin-block: 0.85rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  background: white;
+  font-size: 1rem;
+}

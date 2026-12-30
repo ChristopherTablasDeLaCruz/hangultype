@@ -2,7 +2,13 @@ import Link from "next/link";
 import { keyName } from "@/utils/korean/keys";
 import type { Dashboard } from "@/lib/dashboard";
 
-export function DailyReview({ plan }: { plan: Dashboard["review"] }) {
+export function DailyReview({
+  plan,
+  last,
+}: {
+  plan: Dashboard["review"];
+  last?: Dashboard["lastReview"];
+}) {
   if (!plan) return null;
   return (
     <section
@@ -15,6 +21,28 @@ export function DailyReview({ plan }: { plan: Dashboard["review"] }) {
         <h2>Daily review</h2>
         <b>{plan.due ? plan.due + " due" : "All caught up"}</b>
       </div>
+      {last && (
+        <div className="review-receipt">
+          <h3>
+            Last review · {keyName(last.key)} · {last.day}
+          </h3>
+          <p>
+            {last.independent ? "Independent" : "Guided"} ·{" "}
+            {last.total
+              ? last.correct + " of " + last.total + " correct"
+              : "No clear target strokes"}
+            .
+          </p>
+          <p>
+            {last.outcome === "advanced"
+              ? "Interval advanced."
+              : last.outcome === "retry"
+                ? "Review again after one day."
+                : "Schedule unchanged."}{" "}
+            {last.due && "Due " + last.due + " UTC."}
+          </p>
+        </div>
+      )}
       {!plan.items.length ? (
         <p>
           Complete a lesson to build your practice plan. A key needs at least
