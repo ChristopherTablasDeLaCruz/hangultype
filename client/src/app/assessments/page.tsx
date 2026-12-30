@@ -1,4 +1,5 @@
 "use client";
+import { Loading } from "@/components/Loading";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -36,11 +37,19 @@ export default function Assessments() {
         </Link>
       )}
       {list === undefined ? (
-        <p role="status">Loading passages…</p>
+        <Loading label="Loading passages…" />
       ) : !list?.length ? (
         <p role="alert">
           Passages unavailable.{" "}
-          <Link href="/lessons">Try a lesson instead</Link>
+          <button
+            className="plain-button"
+            onClick={() => window.location.reload()}
+          >
+            Retry
+          </button>
+          <Link className="plain-button" href="/lessons">
+            Try a lesson instead
+          </Link>
         </p>
       ) : (
         <div className="grid gap-3">

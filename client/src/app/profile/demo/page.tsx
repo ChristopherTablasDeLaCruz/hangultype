@@ -1,4 +1,5 @@
 "use client";
+import { Loading } from "@/components/Loading";
 import { useEffect, useState } from "react";
 import { AccountPanel } from "@/components/AccountPanel";
 import { SkillDashboard } from "@/components/SkillDashboard";
@@ -38,7 +39,7 @@ export default function Demo() {
       ) : sample === null ? (
         <p role="alert">Sample unavailable. Check the guest preview server.</p>
       ) : (
-        <p role="status">Loading sample…</p>
+        <Loading label="Loading sample…" />
       )}
     </AccountPanel>
   );

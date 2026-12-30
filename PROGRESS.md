@@ -71,3 +71,7 @@ Run `python -m checks.dashboard` from `server` with development dependencies. Th
 | 1,000 | 91.0 ms | 95.9 ms | 45.3 ms | 48.9 ms |
 
 Rolling totals avoid recounting each window on every stroke update. A test compares both windows against a full recount after each of 100 attempts. The endpoint still reads the full history. Check hosted query plans and page latency before deciding whether to store incremental summaries.
+
+## F02 · Interface and accessibility
+
+- Practice, assessments and stats use a shared loading status with decorative Korean keycaps. Motion stops automatically and respects reduced-motion preferences. Practice failures retain navigation and retry actions.

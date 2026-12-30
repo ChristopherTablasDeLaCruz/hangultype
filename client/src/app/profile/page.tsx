@@ -1,4 +1,5 @@
 "use client";
+import { Loading } from "@/components/Loading";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -80,7 +81,7 @@ export default function ProfilePage() {
   return (
     <AccountPanel>
       {authLoading || !userId || profile?.id !== userId ? (
-        <p role="status">Loading profile…</p>
+        <Loading label="Loading profile…" />
       ) : !profile.stats ? (
         <>
           <h1 className="botanical-title">My stats</h1>
@@ -104,7 +105,7 @@ export default function ProfilePage() {
           />
           {reliableSaves &&
             (report?.id !== userId ? (
-              <p role="status">Loading key progress…</p>
+              <Loading label="Loading key progress…" />
             ) : report.data ? (
               <SkillDashboard
                 data={report.data}

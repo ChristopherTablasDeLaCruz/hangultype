@@ -796,3 +796,13 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
 @media (pointer: coarse), (max-width: 639px) {
   .home-row, .finger-cue, .keyboard-hands { display: none; }
 }
+
+.garden-loading { display: grid; justify-items: center; gap: 1rem; padding: 2rem 0; color: var(--muted); font-weight: 700; }
+.garden-loading span { display: flex; gap: .4rem; }
+.garden-loading i { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .8rem; background: #dfefcd; color: var(--ink); box-shadow: 0 3px #c4d9aa; font: inherit; font-size: 1.25rem; }
+.garden-loading i:nth-child(2) { background: #ffedbf; box-shadow: 0 3px #ead399; animation-delay: .14s; }
+.garden-loading i:last-child { background: #ffddcb; box-shadow: 0 3px #eebca5; animation-delay: .28s; }
+@media (prefers-reduced-motion: no-preference) {
+  .garden-loading i { animation: tap-key 1.3s ease-in-out 3; }
+  @keyframes tap-key { 25% { transform: translateY(3px); box-shadow: none; } 50% { transform: none; } }
+}

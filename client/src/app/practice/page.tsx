@@ -1,4 +1,6 @@
 "use client";
+import { AccountPanel } from "@/components/AccountPanel";
+import { Loading } from "@/components/Loading";
 
 import { api } from "@/lib/api";
 import { useEffect, useMemo, useRef, useState, Suspense } from "react";
@@ -363,14 +365,22 @@ function Activity({ id }: { id: string }) {
   }, [id]);
   if (lesson === null)
     return (
-      <main className="paper">
-        <p role="alert">Activity unavailable.</p>
+      <AccountPanel>
+        <h1 role="alert">Activity unavailable</h1>
+        <button className="btn light" onClick={() => window.location.reload()}>
+          Retry
+        </button>
         <Link className="btn" href="/lessons">
           Pick a lesson
         </Link>
-      </main>
+      </AccountPanel>
     );
-  if (loading || !lesson) return <p role="status">Loading activity…</p>;
+  if (loading || !lesson)
+    return (
+      <AccountPanel>
+        <Loading label="Loading activity…" />
+      </AccountPanel>
+    );
   return (
     <LessonSession
       key={user?.id ?? "guest"}
@@ -388,12 +398,12 @@ function PracticePageContent() {
   const activity = getWarmup(id);
   if (activity) return <LessonSession key={id} {...activity} warmup />;
   return (
-    <main className="paper">
+    <AccountPanel>
       <h1>Warm-up not found</h1>
       <Link href="/lessons" className="btn">
         Pick another activity
       </Link>
-    </main>
+    </AccountPanel>
   );
 }
 
@@ -402,20 +412,22 @@ function Curriculum() {
   const { user, loading } = useAuth();
   if (error) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center gap-5">
+      <AccountPanel>
         <h1 role="alert">{error}</h1>
         <button onClick={() => window.location.reload()} className="btn">
           Retry
         </button>
-        <Link href="/lessons">Back to lessons</Link>
-      </main>
+        <Link className="plain-button" href="/lessons">
+          Back to lessons
+        </Link>
+      </AccountPanel>
     );
   }
   if (!lesson || loading)
     return (
-      <p role="status" className="p-8">
-        Loading lesson…
-      </p>
+      <AccountPanel>
+        <Loading label="Loading lesson…" />
+      </AccountPanel>
     );
   return (
     <LessonSession
@@ -430,7 +442,13 @@ function Curriculum() {
 export default function PracticePage() {
   return (
     <ErrorBoundary>
-      <Suspense fallback={<p role="status">Loading lesson…</p>}>
+      <Suspense
+        fallback={
+          <AccountPanel>
+            <Loading label="Loading lesson…" />
+          </AccountPanel>
+        }
+      >
         <PracticePageContent />
       </Suspense>
     </ErrorBoundary>
