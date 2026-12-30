@@ -33,7 +33,9 @@ export function KeyboardHelp({
         onClick={() => dialog.current?.showModal()}
       >
         <Icon name="keyboard" />
-        <span>Keyboard help</span>
+        <span>
+          <span className="help-prefix">Keyboard </span>help
+        </span>
       </button>
       <dialog
         ref={dialog}

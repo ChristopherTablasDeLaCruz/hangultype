@@ -18,7 +18,7 @@ export default function Home() {
           </Link>
         )}
       </GardenHeader>
-      <main>
+      <main id="main" tabIndex={-1}>
         <section className="hero">
           <Garden />
           <div className="welcome">

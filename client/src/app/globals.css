@@ -64,7 +64,7 @@ button:disabled { cursor: wait; opacity: .7; }
 }
 .garden-header .btn { font-size: 1rem; padding: .65rem 1.25rem; }
 .brand { margin-right: auto; font-size: 1.85rem; font-weight: 900; letter-spacing: -.055em; }
-.brand span span { color: #cf561d; }
+.brand span span { color: #ac4214; }
 .brand-mark {
   display: grid;
   place-items: center;
@@ -177,7 +177,7 @@ button:disabled { cursor: wait; opacity: .7; }
   letter-spacing: -.05em;
   text-shadow: 0 3px #fffdeb;
 }
-.welcome h1 span { color: #cd571f; }
+.welcome h1 span { color: #ad4015; }
 .welcome p { font-size: clamp(1.1rem, 1.55vw, 1.4rem); margin: 1.15rem auto 1.5rem; font-weight: 600; }
 .start { font-size: 1.38rem; padding: 1.05rem 2.15rem; gap: 1rem; box-shadow: 0 5px #0c4935, 0 8px 14px #194f3030; }
 .welcome small { display: block; margin-top: 1.1rem; font-size: .95rem; font-weight: 650; }
@@ -332,7 +332,7 @@ button:disabled { cursor: wait; opacity: .7; }
   text-wrap: balance;
 }
 .lesson-banner h1 { font-size: clamp(2.25rem, 4.5vw, 4.5rem); font-weight: 900; }
-.lesson-banner h1 span { color: #cd571f; }
+.lesson-banner h1 span { color: #ad4015; }
 .lesson-banner > * + * { margin-top: .65rem; }
 [data-phase="sentences"] .lesson-card { --tile: #d3eee7; --shade: #235952; }
 [data-phase="advanced"] .lesson-card { --tile: #e5e1fe; --shade: #594786; }
@@ -636,9 +636,9 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
   font-weight: 500;
   padding: .8rem 1rem .8rem 3rem;
   border-radius: 1rem;
-  border-color: #97ab91;
+  border-color: #70866a;
 }
-.account-field input:focus { outline: 3px solid #cfe6bc; outline-offset: 0; border-color: var(--green); }
+.account-field input:focus { outline: 3px solid #2643a6; outline-offset: 2px; border-color: var(--green); }
 .account-form .note { margin-top: -.7rem; font-size: .94rem; }
 .account-form .btn { margin-top: .3rem; }
 .account-panel .plain-button { font-size: 1rem; }
@@ -768,3 +768,29 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
 .score-help { text-align: left; font-size: 1rem; }
 .score-help summary { color: var(--green); }
 .score-help p + p { margin-top: .6rem; }
+
+.skip-link { position: absolute; left: 1rem; top: 1rem; z-index: 5; padding: .75rem 1rem; border-radius: .75rem; background: var(--ink); color: white; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+main[tabindex="-1"]:focus { outline-offset: -3px; }
+:where(a, button, summary, select, input) { scroll-margin-block: 1rem; }
+.btn svg, .plain-button svg { flex: none; }
+@media (max-width: 760px) {
+  .garden-page .nav-item { flex-direction: column; gap: .2rem; min-width: 3.7rem; }
+  .garden-page .nav-item > span { display: block; font-size: .8rem; }
+  .garden-page .nav-item .help-prefix { display: inline; }
+  .garden-page nav { gap: .45rem; }
+}
+@media (max-width: 460px) {
+  .garden-page nav { gap: .4rem; }
+  .garden-page .nav-item .help-prefix { display: none; }
+  .garden-page .nav-item > span { text-transform: capitalize; }
+  .garden-page .nav-item { min-width: 3.5rem; }
+  .garden-page .brand > span:last-child { display: none; }
+  .garden-page .brand-mark { display: grid; }
+  .garden-page nav:has(.sign-out) .plain-button { padding-inline: .15rem; }
+}
+@media (forced-colors: active) {
+  .btn, .choice, .key-map button { border: 1px solid ButtonText; }
+  [aria-pressed="true"] { border: 2px solid Highlight; text-decoration: underline; }
+  .trend li div { background: CanvasText !important; }
+}

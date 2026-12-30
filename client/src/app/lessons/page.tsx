@@ -129,7 +129,7 @@ export default function LessonsPage() {
             </Link>
           ))}
       </GardenHeader>
-      <main className="pb-12">
+      <main id="main" tabIndex={-1} className="pb-12">
         <div className="hero catalog-hero">
           <Garden />
           <div className="lesson-banner">

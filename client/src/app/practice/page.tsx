@@ -167,7 +167,11 @@ function PracticeRun({
           inputRef.current?.focus();
         }}
       />
-      <main className={typing ? "practice" : "activity"}>
+      <main
+        id="main"
+        tabIndex={-1}
+        className={typing ? "practice" : "activity"}
+      >
         {!typing && <Garden celebrate={finished} />}
         {finished && (
           <h1 className="sr-only">

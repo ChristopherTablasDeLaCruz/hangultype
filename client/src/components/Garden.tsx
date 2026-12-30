@@ -13,6 +13,9 @@ export function GardenHeader({
 }) {
   return (
     <header className="garden-header">
+      <a className="skip-link" href="#main">
+        Skip to main content
+      </a>
       <nav aria-label="Main">
         <Link href="/" className="brand" aria-label="HangulType home">
           <span className="brand-mark" aria-hidden="true" lang="ko">

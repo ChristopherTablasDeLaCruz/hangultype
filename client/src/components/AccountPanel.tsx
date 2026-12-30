@@ -5,7 +5,7 @@ export function AccountPanel({ children }: { children: ReactNode }) {
   return (
     <div className="garden-page">
       <GardenHeader />
-      <main className="activity">
+      <main id="main" tabIndex={-1} className="activity">
         <Garden />
         <div className="paper account-panel">{children}</div>
       </main>
