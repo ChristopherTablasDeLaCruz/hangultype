@@ -59,6 +59,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - F13 Timed assessments suggest a unit from repeated key errors, otherwise syllables, words (90%) or sentences (95%). Requires 20 attributable strokes covering at least half the run, no help or paste, 10 seconds and plausible speed. Provisional, never skips lessons or grants mastery.
 
+- F10 Writing practice has English and Korean message catalogs, accessible mode labels and a language switch that preserves the draft. Site-wide localization, story player translations and native review remain open.
+
 ## Remaining milestone checks
 
 | Milestone | Remaining work |

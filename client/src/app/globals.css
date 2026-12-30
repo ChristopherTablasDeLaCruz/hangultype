@@ -800,3 +800,9 @@ main[tabindex="-1"]:focus { outline-offset: -3px; }
 .daily-goal select { border:1px solid var(--muted); border-radius:.9rem; background:white; padding:.5rem; min-height:44px; font-size:1rem; }
 .daily-goal > * + * { margin-top:.6rem; }
 .daily-goal progress { width:100%; display:block; }
+
+.writing > * + * {margin-top:1rem;}
+.writing:lang(ko){word-break:keep-all;line-height:1.65}
+.language-switch {display:flex;gap:1rem;justify-content:center;}
+.language-switch button{min-height:44px;color:var(--green);font-size:1rem;padding-inline:.5rem;}
+.language-switch button[aria-pressed=true]{font-weight:800;text-decoration:underline;text-underline-offset:.3rem}
