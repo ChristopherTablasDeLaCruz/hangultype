@@ -2,6 +2,8 @@
 
 A garden-themed Korean typing tutor with short practice activities, two-set keyboard hints and guided lessons.
 
+See [delivery progress](PROGRESS.md) for implemented features, verification and remaining release checks.
+
 ![Next.js](https://img.shields.io/badge/Next.js-15-black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.128+-green)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)

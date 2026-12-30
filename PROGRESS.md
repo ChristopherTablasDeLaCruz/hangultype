@@ -1,0 +1,40 @@
+# HangulType delivery progress
+
+**M1 is in validation.** The 150-lesson candidate is available in the local guest preview. M2 saves are implemented behind a flag. The public catalog and default save path remain unchanged.
+
+This tracker uses the milestone and feature IDs from the product and backend design draft. A feature that works locally can still have release checks open.
+
+## M1 · Learning foundations
+
+| ID | Working locally | Remaining |
+| --- | --- | --- |
+| F01 | [150 lessons in 24 units](curriculum/), separate introduction and review metadata, validation, version manifest, import comparison and read-only preview | Review curriculum content and compare against a current catalog export. Resolve changed lesson IDs and historical progress before publication. |
+| F02 | [Automated replay](client/src/utils/typing/curriculum.test.ts) covers every practice line, Shift, broken composition, recovery and completion. Quoted words stay together. | Run the [native input and accessibility checklist](curriculum/README.md#verification-and-remaining-checks) on macOS, Windows, iOS and Android. |
+| F03 | [Unit path](client/src/utils/typing/path.ts) uses unit titles, completion counts and a next activity even when progress is unavailable. | Check real account histories against the revised catalog. Distinguish mastery from completion once M3 has evidence. |
+| F04 | Keyboard setup, home row, transparent moving hands, finger directions and both Shift keys | Observe first-time learners and verify guidance with assistive technology and mobile keyboards. |
+| F05 | Beginner observation protocol in the rollout guide | Run consented sessions. Record how many beginners enable Korean input, finish lesson one and find the next activity without coaching. |
+| B01 | Separate curriculum, staging and submission modules, [additive SQL migrations](server/migrations/) and rollback guidance | Review the actual schema, grants, row policies, backups and recovery plan in staging. |
+| B04 | [CI configuration](.github/workflows/ci.yml) checks curriculum, types, lint, formatting, coverage and disposable PostgreSQL tests. | Confirm hosted CI and add end-to-end browser coverage for sign-in, navigation and retry. |
+
+## M2 · Reliable learning data
+
+| ID | Working locally | Remaining |
+| --- | --- | --- |
+| B02 | Authenticated v2 endpoint, atomic receipt per user and UUID, conflict detection and [account-specific retries](client/src/lib/submissions.ts). Legacy saving remains the default. | Test signed-in saves, lost responses, reconnects, ownership and legacy progress through staging Supabase before enabling v2. |
+| B03 | Expected-stroke counts, unattributed edits, hint use and scoring versions. The client omits raw input. | Compare counts with native keyboard behavior. Define higher-level skills and how much evidence supports a mastery judgment. |
+| B09 | Limited save error logging | Add request IDs, readiness checks, rate limits, monitoring and a service baseline. |
+
+## Later milestones
+
+| Milestone | Remaining work |
+| --- | --- |
+| M3 · Measurement | F06 already supports full, keys-only, on-request and off. Add fading and independent assessment eligibility. Build mastery rules (B05), timed assessments and records (F07), analytics and skill dashboard (B08, F08). |
+| M4 · Personalized practice | Build adaptive drills (B06), scheduled review (B07) and a persistent feedback loop. Measure learning outcomes and service performance (B08–B10). Current missed-character review lasts one session. |
+| M5 · Access and engagement | Prioritize guest history and opt-in merge, bilingual UI, rewards, goals, placement and free or story typing (F09–F14) using learner feedback. Finish deployment and load-test work (B10). |
+| M6 · Classroom pilot | Confirm partner need and privacy requirements before building roles, assignments, reporting and personalized classroom activities (C01–C04). |
+
+## Verification for candidate v2-candidate.3
+
+- The exhaustive client run passed 298 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. Native IME testing is still open.
+- The local backend run passed 61 tests with 87.29% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. Hosted Supabase policies still need verification.
+- The client build, TypeScript, ESLint, curriculum manifest, Ruff and mypy checks passed. [Reproduction and rollout instructions](curriculum/README.md) include the optional exhaustive run.
