@@ -163,9 +163,9 @@ describe("IME snapshots", () => {
       expect(run.end).toBe(0);
       expect(run.errors).toBe(0);
       if (value !== text) {
-        expect(
-          lineGuidance(target, run.line, true, run.locked).keys,
-        ).not.toContain("backspace");
+        expect(lineGuidance(target, run.line, true).keys).not.toContain(
+          "backspace",
+        );
       }
     });
     const result = updateRun(run, target, text, false, "compositionend", 2000);
@@ -191,11 +191,9 @@ describe("IME snapshots", () => {
       2,
     );
     expect(shorter.total).toBe(4);
-    expect(lineGuidance(target, shorter.line, false, null).keys).toEqual([
-      "ㅏ",
-    ]);
+    expect(lineGuidance(target, shorter.line, false).keys).toEqual(["ㅏ"]);
     expect(
-      lineGuidance(target, analyzeLine(target, "관과"), false, null).keys,
+      lineGuidance(target, analyzeLine(target, "관과"), false).keys,
     ).toEqual(["ㅇ"]);
   });
 
@@ -203,14 +201,10 @@ describe("IME snapshots", () => {
     const target = describeLine("과");
     let run = updateRun(newRun(target), target, "고ㅓ", true, "", 1);
     run = updateRun(run, target, "고", true, "", 2);
-    expect(lineGuidance(target, run.line, false, run.locked).keys).toEqual([
-      "backspace",
-    ]);
+    expect(lineGuidance(target, run.line, false).keys).toEqual(["backspace"]);
     run = updateRun(run, target, "ㄱ", true, "", 3);
     run = updateRun(run, target, "고", true, "", 4);
-    expect(lineGuidance(target, run.line, false, run.locked).keys).toEqual([
-      "ㅏ",
-    ]);
+    expect(lineGuidance(target, run.line, false).keys).toEqual(["ㅏ"]);
   });
 
   it("requires the actual syllable boundaries and disallows extra input", () => {
@@ -218,9 +212,7 @@ describe("IME snapshots", () => {
     for (const value of ["ㅎㅏㄴㅏ", "한ㅏ", "하나!", "햐"]) {
       const line = analyzeLine(target, value);
       expect(line.complete).toBe(false);
-      expect(lineGuidance(target, line, false, null).keys).toEqual([
-        "backspace",
-      ]);
+      expect(lineGuidance(target, line, false).keys).toEqual(["backspace"]);
     }
   });
 
@@ -280,9 +272,7 @@ describe("composition corrections", () => {
         1100,
       );
       expect(undone.errors).toBe(1);
-      expect(
-        lineGuidance(target, undone.line, false, undone.locked).keys,
-      ).toEqual([key]);
+      expect(lineGuidance(target, undone.line, false).keys).toEqual([key]);
     },
   );
 

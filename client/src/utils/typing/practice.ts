@@ -3,6 +3,7 @@ import {
   complexVowelSequences,
   compoundFinalSequences,
 } from "../korean/mappings";
+import { keyName } from "../korean/keys";
 import { getSmartGuidance, SmartGuidance } from "../korean/guidance";
 
 // A two-set stroke is a base or shifted key. Compound finals and vowels
@@ -37,31 +38,59 @@ function commonPrefix(a: string[], b: string[]) {
   return i;
 }
 
-export function analyzeLine(target: Line, value: string) {
+export function analyzeLine(
+  target: Line,
+  value: string,
+  composing = true,
+  previous?: { exact: number; restart: string | null },
+) {
   const typed = describeLine(value);
   const exact = commonPrefix(target.chars, typed.chars);
   const complete =
     exact === target.chars.length && exact === typed.chars.length;
-  // After a character diverges, only that character can still recompose.
-  // Separate compatibility letters such as ㅎㅏ cannot earn both strokes of 하.
+  // Only the first mismatching block can still recompose.
+  const blockEnd = typed.offsets[exact + 1] ?? typed.strokes.length;
   const matched = Math.min(
     commonPrefix(target.strokes, typed.strokes),
-    typed.offsets[exact + 1] ?? typed.strokes.length,
+    blockEnd,
   );
-  // An unfinished final syllable can already contain the next initial.
-  // Earlier unjoined jamo (ㅎㅏ instead of 하) cannot be fixed by typing on.
-  const partial =
-    exact === typed.chars.length - 1 &&
-    matched === typed.strokes.length &&
+  const block = typed.chars[exact];
+  // 깣 is a valid intermediate for 까치 while the IME can still move ㅊ.
+  const carriesInitial =
+    matched === blockEnd &&
+    matched === target.offsets[exact + 1] + 1 &&
+    target.positions[matched] === exact + 1 &&
+    /[가-힣]/u.test(block) &&
+    /[가-힣]/u.test(target.chars[exact + 1]);
+  const unfinished =
+    matched === blockEnd &&
     matched < target.strokes.length &&
-    (target.positions[matched] === exact ||
-      (target.positions[matched] === exact + 1 &&
-        matched === target.offsets[exact + 1] + 1 &&
-        /[가-힣]/u.test(typed.chars[exact]) &&
-        /[가-힣]/u.test(target.chars[exact + 1])));
+    (target.positions[matched] === exact || carriesInitial);
+  // A committed block can't accept another stroke (고 + ㅏ stays 고ㅏ).
+  // A separate suffix proves the same thing, even if the browser still
+  // reports composition while deleting it. Remember only that exact block.
+  const restart =
+    unfinished &&
+    block &&
+    (typed.chars.length > exact + 1 ||
+      !composing ||
+      (previous?.exact === exact && previous.restart === block))
+      ? block
+      : null;
+  const partial = unfinished && !restart && exact === typed.chars.length - 1;
   const invalid = !complete && !partial && exact < typed.chars.length;
   const slot = target.slots[matched] ?? target.jamo.length;
-  return { typed, exact, complete, partial, matched, invalid, slot };
+  return {
+    typed,
+    exact,
+    complete,
+    partial,
+    matched,
+    invalid,
+    slot,
+    carriesInitial,
+    restart,
+  };
 }
 type Analysis = ReturnType<typeof analyzeLine>;
 
@@ -69,13 +98,46 @@ export function lineGuidance(
   target: Line,
   line: Analysis,
   shift: boolean,
-  locked: number | null,
 ): SmartGuidance {
   if (line.complete) return { keys: [] };
+  const { exact, carriesInitial, restart } = line;
   if (line.invalid) {
+    const expected = target.chars[exact];
+    if (!expected)
+      return {
+        keys: ["backspace"],
+        message: "Press Backspace to remove the extra text.",
+      };
+    const stop = exact + (restart && carriesInitial ? 2 : 1);
+    const goal = target.chars.slice(exact, stop).join("");
+    const keys = target.strokes
+      .slice(target.offsets[exact], target.offsets[stop])
+      .map(keyName)
+      .join(" → ");
+    const suffix = line.typed.chars.slice(exact);
+    if (!restart) {
+      const correction =
+        suffix.length > 1
+          ? "Backspace to the first mistake."
+          : suffix[0] === " "
+            ? "Press Backspace to remove the extra space."
+            : "Press Backspace.";
+      const hint =
+        expected === " "
+          ? "Use Space for the gap."
+          : `For ${goal}, use ${keys}.`;
+      return { keys: ["backspace"], message: `${correction} ${hint}` };
+    }
+    const remove =
+      suffix.length > 2
+        ? "through " + restart
+        : "over " + suffix.join("").replaceAll(" ", "␣");
+    const reason = carriesInitial
+      ? `${target.strokes[line.matched - 1]} is stuck on ${target.chars[exact]}. `
+      : "";
     return {
       keys: ["backspace"],
-      message: "Backspace to correct the highlighted text",
+      message: `${reason}Backspace ${remove}. Type ${goal} in one go with ${keys}.`,
     };
   }
   // Canonicalize the matched prefix for hints even if an IME temporarily
@@ -84,13 +146,30 @@ export function lineGuidance(
   if (line.matched > 0 && target.slots[line.matched - 1] === line.slot) {
     prefix.push(target.strokes[line.matched - 1]);
   }
-  return getSmartGuidance(
+  const guidance = getSmartGuidance(
     target.jamo,
     line.slot,
     prefix.join(""),
     shift,
-    new Set(locked === null ? [] : [locked]),
+    new Set(),
   );
+  if (!carriesInitial) {
+    if (shift && !keyName(target.strokes[line.matched])?.startsWith("Shift")) {
+      return { ...guidance, releaseShift: true };
+    }
+    return guidance;
+  }
+  const initial = target.strokes[line.matched - 1];
+  const vowel = target.strokes[line.matched];
+  const key = keyName(vowel);
+  const action =
+    shift && !key.startsWith("Shift") ? "Release Shift, then press" : "Press";
+  const pair = target.chars.slice(exact, exact + 2).join("");
+  return {
+    ...guidance,
+    message: `${action} ${key} for ${vowel}. In ${pair}, ${initial} moves to the next block.`,
+    joinsBlocks: true,
+  };
 }
 
 export function measureEdit(
@@ -123,7 +202,10 @@ export function measureEdit(
     if (
       current[i] !== target.strokes[i] ||
       (after.invalid && i === after.matched) ||
-      (i === end - 1 && after.invalid && after.matched === current.length)
+      (i === end - 1 &&
+        after.invalid &&
+        !after.restart &&
+        after.matched === current.length)
     ) {
       errors++;
       const expected = target.chars[target.positions[i]];
@@ -153,7 +235,8 @@ export function progressPercent(
 ) {
   if (finished) return 100;
   if (!total) return 0;
-  return Math.min(99, Math.round((100 * (previous + line.matched)) / total));
+  const progress = line.restart ? line.typed.offsets[line.exact] : line.matched;
+  return Math.min(99, Math.round((100 * (previous + progress)) / total));
 }
 
 export function newRun(target: Line) {
@@ -162,7 +245,6 @@ export function newRun(target: Line) {
     line: analyzeLine(target, ""),
     composing: false,
     warning: false,
-    locked: null as number | null,
     start: 0,
     end: 0,
     total: 0,
@@ -182,21 +264,19 @@ export function updateRun(
   now: number,
 ): Run {
   if (run.end) return run;
-  const line = analyzeLine(target, value);
+  // Some browsers send the composition input type before isComposing.
+  const line = analyzeLine(
+    target,
+    value,
+    composing || inputType === "insertCompositionText",
+    run.line,
+  );
   const edit = measureEdit(target, run.line, line, inputType);
   const start = run.start || (edit.total ? now : 0);
-  const secondStroke =
-    line.matched > 0 && target.slots[line.matched - 1] === line.slot;
-  // Undoing a wrong compound within one block (괘 → 고) still permits
-  // the correct second key. Only a separate follow-up breaks the IME slot.
-  const brokenSlot = line.invalid && line.typed.chars.length > line.exact + 1;
-  const locked =
-    secondStroke && (run.locked === line.slot || brokenSlot) ? line.slot : null;
   return {
     value,
     line,
     composing,
-    locked,
     start,
     end: line.complete && !composing ? now : 0,
     total: run.total + edit.total,

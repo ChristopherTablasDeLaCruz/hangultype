@@ -9,6 +9,8 @@ import { textToJamoSequence } from "./decomposition";
 export interface SmartGuidance {
   keys: string[];
   message?: string;
+  joinsBlocks?: boolean;
+  releaseShift?: boolean;
   /** The current jamo slot is corrupted and must be cleared before retyping. */
   lockCurrentIndex?: boolean;
 }

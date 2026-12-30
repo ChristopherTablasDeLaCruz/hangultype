@@ -166,7 +166,6 @@ function PracticeRun({
                   commit={commit}
                   done={!!run.end}
                   invalid={run.line.invalid}
-                  expected={current.chars[run.line.exact]}
                   stroke={current.strokes[run.line.matched]}
                 />
               )}

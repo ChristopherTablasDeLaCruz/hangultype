@@ -38,12 +38,12 @@ export function useKoreanTyping(lines: ReturnType<typeof describeLine>[]) {
   }, [run.end, index, lines]);
 
   const guidance = useMemo(
-    () => lineGuidance(target, run.line, shiftPressed, run.locked),
-    [target, run.line, shiftPressed, run.locked],
+    () => lineGuidance(target, run.line, shiftPressed),
+    [target, run.line, shiftPressed],
   );
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Shift") setShiftPressed(true);
+    setShiftPressed(e.shiftKey || e.key === "Shift");
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const key =
       e.code === "Space"
@@ -97,7 +97,7 @@ export function useKoreanTyping(lines: ReturnType<typeof describeLine>[]) {
       readOnly: !!run.end,
       onKeyDown: handleKeyDown,
       onKeyUp: (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Shift") setShiftPressed(false);
+        setShiftPressed(e.shiftKey);
       },
       onBlur: () => setShiftPressed(false),
       onCompositionStart: () =>

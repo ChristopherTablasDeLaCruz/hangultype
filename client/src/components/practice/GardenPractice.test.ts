@@ -39,8 +39,7 @@ function hint(text: string, value: string, commit = false) {
   const target = describeLine(text);
   const line = analyzeLine(target, value);
   return cue({
-    guidance: lineGuidance(target, line, false, null),
-    expected: target.chars[line.exact],
+    guidance: lineGuidance(target, line, false),
     stroke: target.strokes[line.matched],
     invalid: line.invalid,
     commit,
@@ -55,6 +54,47 @@ it("names the next key and distinguishes a partial syllable from an error", () =
   expect(hint("과", "고")).toMatch(/ㅏ.*ㅘ.*K/);
   expect(hint("과", "고ㅏ")).toMatch(/Backspace.*과/);
   expect(hint("과", "과", true)).toContain("Enter");
+});
+
+it.each([
+  ["아", "ㅇ", "D → K"],
+  ["과", "고", "R → H → K"],
+  ["앉", "안", "D → K → S → W"],
+  ["밖", "바", "Q → K → Shift + R"],
+  ["일기", "읽", "D → L → F → R → L"],
+])("only suggests extending a live block for %s", (goal, partial, sequence) => {
+  const target = describeLine(goal);
+  const live = updateRun(
+    newRun(target),
+    target,
+    partial,
+    true,
+    "insertCompositionText",
+    1,
+  );
+  expect(live.line.partial).toBe(true);
+  const stopped = updateRun(live, target, partial, false, "compositionend", 2);
+  expect(stopped.errors).toBe(0);
+  const correction = lineGuidance(target, stopped.line, false);
+  expect(correction.keys).toEqual(["backspace"]);
+  expect(correction.message).toContain("Backspace over " + partial);
+  expect(correction.message).toContain(goal + " in one go with " + sequence);
+  const reset = updateRun(
+    stopped,
+    target,
+    "",
+    false,
+    "deleteContentBackward",
+    3,
+  );
+  expect(lineGuidance(target, reset.line, false)).toEqual(
+    lineGuidance(target, newRun(target).line, false),
+  );
+});
+
+it("gives the exact replacement keys for a wrong shifted letter or a gap", () => {
+  expect(hint("ㄲ", "ㄱ")).toMatch(/Backspace.*ㄲ.*Shift \+ R/);
+  expect(hint("아 이", "아ㅇ")).toMatch(/Backspace.*Space/);
 });
 
 describe("short warm-ups", () => {
@@ -133,4 +173,115 @@ it("keeps the correction in the input description while the English alert is vis
   expect(html).toContain('id="hint"');
   expect(html).toContain('role="alert"');
   expect(html).toMatch(/Korean 2-Set.*Backspace.*ㅗ/);
+});
+
+it("keeps corrections and IME commit cues available with typing hints off", () => {
+  const props = {
+    guidance: { keys: ["ㅏ"] },
+    stroke: "ㅏ",
+    hiddenCue: true,
+    commit: false,
+    done: false,
+    invalid: false,
+  };
+  expect(cue(props)).not.toMatch(/K|ㅏ/);
+  expect(cue({ ...props, invalid: true })).toContain("Backspace");
+  expect(cue({ ...props, commit: true })).toContain("Enter");
+});
+
+describe("recovering a separated final vowel in lesson 2.3.1", () => {
+  const prefix = "ㄲ ㄸ 까 따 꼬 또 끼 띠 꾸 꼬리 까치 따다 또 ";
+  const target = describeLine(prefix + "까치");
+
+  it.each([true, false])(
+    "keeps Backspace after removing ㅣ (composing=%s)",
+    (composing) => {
+      let run = newRun(target);
+      function edit(suffix: string, type: string, live: boolean) {
+        run = updateRun(
+          run,
+          target,
+          prefix + suffix,
+          live,
+          type,
+          run.total + 100,
+        );
+        const { line } = run;
+        const guidance = lineGuidance(target, line, false);
+        return {
+          keys: guidance.keys,
+          text: cue({
+            guidance,
+            stroke: target.strokes[line.matched],
+            invalid: line.invalid,
+            commit: false,
+            done: false,
+          }),
+        };
+      }
+      const broken = edit("깣ㅣ", "insertCompositionText", true);
+      expect(broken.keys).toEqual(["backspace"]);
+      expect(broken.text).toMatch(
+        /Backspace.*깣ㅣ.*까치.*Shift \+ R → K → C → L/,
+      );
+      const errors = run.errors;
+      const remaining = edit("깣", "deleteContentBackward", composing);
+      expect(remaining.keys).toEqual(["backspace"]);
+      expect(remaining.text).toContain("Backspace over 깣.");
+      expect(run.line.invalid).toBe(true);
+      expect(edit("", "deleteContentBackward", false).keys).toEqual(["shift"]);
+      expect(edit("ㄲ", "insertCompositionText", true).keys).toEqual(["ㅏ"]);
+      expect(edit("까", "insertCompositionText", true).keys).toEqual(["ㅊ"]);
+      const active = edit("깣", "insertCompositionText", true);
+      expect(active.keys).toEqual(["ㅣ"]);
+      expect(active.text).toMatch(/L for ㅣ.*까치.*ㅊ/);
+      edit("까치", "insertCompositionText", true);
+      expect(run.end).toBe(0);
+      edit("까치", "compositionend", false);
+      expect(run.end).toBeGreaterThan(0);
+      expect(run.errors).toBe(errors);
+    },
+  );
+
+  it("changes the hint when composition ends before the vowel", () => {
+    const live = updateRun(
+      newRun(target),
+      target,
+      prefix + "깣",
+      true,
+      "insertCompositionText",
+      1000,
+    );
+    expect(lineGuidance(target, live.line, true).message).toContain(
+      "Release Shift, then press L",
+    );
+    const committed = updateRun(
+      live,
+      target,
+      live.value,
+      false,
+      "compositionend",
+      1001,
+    );
+    expect(lineGuidance(target, committed.line, false).keys).toEqual([
+      "backspace",
+    ]);
+    expect(committed.errors).toBe(0);
+    const shorter = updateRun(
+      committed,
+      target,
+      prefix + "까",
+      false,
+      "deleteContentBackward",
+      1100,
+    );
+    expect(lineGuidance(target, shorter.line, false).keys).toEqual(["ㅊ"]);
+  });
+  it("preserves Shift guidance for a shifted next vowel", () => {
+    const line = describeLine("아예");
+    // ㅇ as a final is temporarily attached to 아.
+    const guidance = lineGuidance(line, analyzeLine(line, "앙"), false);
+    expect(guidance.keys).toEqual(["shift"]);
+    expect(guidance.message).toContain("Shift + P");
+  });
 });
