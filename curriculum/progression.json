@@ -1,0 +1,40 @@
+{
+  "version": "v2-candidate.3",
+  "unitTitles": {
+    "1.1": "First letters, syllables and words",
+    "1.2": "Consonants on the home and top rows",
+    "1.3": "Top-row vowels and vowel patterns",
+    "1.4": "Bottom-row letters and words",
+    "1.5": "Letter and word review",
+    "2.1": "First final consonants and syllable boundaries",
+    "2.2": "More final consonants in words",
+    "2.3": "Using Shift for consonants and vowels",
+    "2.4": "Combining vowels",
+    "2.5": "Compound finals in words and phrases",
+    "2.6": "Syllable and spelling review",
+    "3.1": "People, animals and things around us",
+    "3.2": "Food, numbers and time",
+    "3.3": "Actions, feelings and descriptions",
+    "3.4": "Places, seasons and activities",
+    "3.5": "Everyday expressions and word review",
+    "4.1": "Short sentences and spacing",
+    "4.2": "Conversations and punctuation",
+    "4.3": "Numbers, schedules and measurements",
+    "4.4": "Messages, reminders and diary entries",
+    "4.5": "Sentence spelling and punctuation review",
+    "5.1": "Short stories",
+    "5.2": "Notices, directions and everyday tasks",
+    "5.3": "Longer passages and final challenge"
+  },
+  "known": " ",
+  "introductions": {
+    "1.1.1": "ㅏㅣ", "1.1.2": "ㅇ", "1.1.3": "ㅓㅗ", "1.1.4": "ㅁㄴ",
+    "1.2.1": "ㄹㅎ", "1.2.3": "ㄱㅅ", "1.2.4": "ㄷㅂ", "1.2.5": "ㅈ",
+    "1.3.1": "ㅛㅕ", "1.3.2": "ㅑㅐ", "1.3.3": "ㅔ",
+    "1.4.1": "ㅜㅡ", "1.4.2": "ㅠ", "1.4.3": "ㅋㅌ", "1.4.4": "ㅊㅍ",
+    "2.3.1": "ㄲㄸ", "2.3.2": "ㅃㅉ", "2.3.3": "ㅆ", "2.3.4": "ㅒㅖ",
+    "4.1.1": ".", "4.2.1": "?", "4.2.2": "!,", "4.2.6": "\"",
+    "4.3.1": "123459", "4.3.2": "07:", "4.3.6": "()-6", "4.3.7": "%"
+  },
+  "difficultyResets": ["2.6.1", "3.1.1", "3.4.1", "4.1.1"]
+}
