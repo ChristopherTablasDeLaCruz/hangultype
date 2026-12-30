@@ -745,3 +745,13 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
     100% { transform: translateY(38svh) rotate(var(--spin)); opacity: 0; }
   }
 }
+
+.path-next { position: relative; text-align: center; padding: 0 1rem 2.5rem; }
+.path-next .note { margin-top: .85rem; }
+.unit { border-top: 1px solid var(--line); }
+.unit summary { padding: 1rem .35rem; font-size: 1.12rem; overflow-wrap: anywhere; }
+.unit summary span { float: right; color: var(--green); font-size: .95rem; }
+.unit .lesson-grid { padding-bottom: 1.25rem; }
+@media (max-width: 640px) {
+  .unit summary span { display: block; float: none; padding-left: 1.2rem; }
+}

@@ -8,6 +8,7 @@ export interface DBLesson {
   difficulty: number;
   order_index: number;
   content_json: {
+    unitTitle?: string;
     targetText: string;
     instructions: string;
     focusKeys: string[];
@@ -22,6 +23,7 @@ export interface Lesson {
   phase: "foundation" | "syllables" | "words" | "sentences" | "advanced";
   unit: number;
   lessonNumber: number;
+  unitTitle?: string;
 
   targetText: string;
   instructions: string;

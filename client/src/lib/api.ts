@@ -55,6 +55,10 @@ function mapLesson(row: DBLesson): Lesson {
     description: typeof row.description === "string" ? row.description : "",
     phase: row.phase as Lesson["phase"],
     unit: row.unit,
+    unitTitle:
+      typeof content.unitTitle === "string"
+        ? content.unitTitle.trim()
+        : undefined,
     lessonNumber: row.lesson_number,
     difficulty: row.difficulty as Lesson["difficulty"],
     targetText: normalizeHangul(content.targetText)

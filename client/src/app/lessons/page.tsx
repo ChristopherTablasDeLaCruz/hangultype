@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lesson } from "@/types/lesson";
+import { learningPath } from "@/utils/typing/path";
 import { api } from "@/lib/api";
 import { createClient } from "@/utils/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -78,11 +79,16 @@ export default function LessonsPage() {
   };
 
   const result = progress?.id === userId ? progress : undefined;
-  const completedIds = new Set(result?.completed);
+  const {
+    done: completedIds,
+    units,
+    recommendation,
+    action,
+  } = learningPath(lessons, result?.completed);
   const completedCount = lessons.filter((lesson) =>
     completedIds.has(lesson.id),
   ).length;
-  const unfinished = lessons.find((lesson) => !completedIds.has(lesson.id));
+
   const phases = [
     ["foundation", "Letters", "Find vowels and consonants."],
     ["syllables", "Syllables", "Put letters together."],
@@ -160,27 +166,34 @@ export default function LessonsPage() {
                   max={lessons.length}
                   value={completedCount}
                 />
-                {unfinished && (
-                  <p>
-                    <Link
-                      className="plain-button"
-                      href={{
-                        pathname: "/practice",
-                        query: { lesson: unfinished.id },
-                      }}
-                    >
-                      Continue · {unfinished.title} →
-                    </Link>
-                  </p>
-                )}
               </div>
             )}
           </div>
         </div>
+        {recommendation && !authLoading && (!user || result) && (
+          <div className="path-next">
+            <Link
+              className="btn"
+              href={{
+                pathname: "/practice",
+                query: { lesson: recommendation.id },
+              }}
+            >
+              {action} · {recommendation.title} <Icon name="arrow" />
+            </Link>
+            <p className="note">
+              {action === "Revisit"
+                ? "All lessons complete. Try again with fewer hints."
+                : action === "Continue"
+                  ? "Your first unfinished lesson"
+                  : "Begin here or choose any unit below."}
+            </p>
+          </div>
+        )}
         <Warmups />
         <div className="curriculum">
           {phases.map(([phase, title, hint]) => {
-            const group = lessons.filter((l) => l.phase === phase);
+            const group = units.filter((l) => l.phase === phase);
             if (!group.length) return null;
             return (
               <section key={phase} data-phase={phase}>
@@ -188,33 +201,61 @@ export default function LessonsPage() {
                   <h2>{title}</h2>
                   <p>{hint}</p>
                 </div>
-                <div className="lesson-grid">
-                  {group.map((lesson) => (
-                    <Link
-                      key={lesson.id}
-                      className="lesson-card"
-                      href={{
-                        pathname: "/practice",
-                        query: { lesson: lesson.id },
-                      }}
-                    >
-                      <span className="sample" lang="ko" aria-hidden="true">
-                        {Array.from(lesson.targetText)[0]}
+                {group.map(({ number, title: unitTitle, items, count }) => (
+                  <details
+                    className="unit"
+                    key={number}
+                    open={items.includes(recommendation)}
+                  >
+                    <summary>
+                      Unit {number}
+                      {unitTitle && ` · ${unitTitle}`}
+                      <span>
+                        {count === undefined
+                          ? items.length + " lessons"
+                          : count + " / " + items.length + " complete"}
                       </span>
-                      <div>
-                        <p className="lesson-number">
-                          Lesson {lesson.id} · Level {lesson.difficulty} of 5
-                          {completedIds.has(lesson.id) && (
-                            <span> ✓ Complete</span>
-                          )}
-                        </p>
-                        <h3>{lesson.title}</h3>
-                        {lesson.description && <p>{lesson.description}</p>}
-                      </div>
-                      <Icon name="arrow" />
-                    </Link>
-                  ))}
-                </div>
+                    </summary>
+                    <div className="lesson-grid">
+                      {items.map((lesson) => (
+                        <Link
+                          key={lesson.id}
+                          className="lesson-card"
+                          href={{
+                            pathname: "/practice",
+                            query: { lesson: lesson.id },
+                          }}
+                        >
+                          <span className="sample" lang="ko" aria-hidden="true">
+                            {Array.from(lesson.targetText)[0]}
+                          </span>
+                          <div>
+                            <p className="lesson-number">
+                              Lesson {lesson.lessonNumber} · Level{" "}
+                              {lesson.difficulty} of 5
+                              {completedIds.has(lesson.id) && (
+                                <span> ✓ Complete</span>
+                              )}
+                            </p>
+                            <h3>{lesson.title}</h3>
+                            {lesson.description && <p>{lesson.description}</p>}
+                            {lesson.focusKeys.length > 0 && (
+                              <p>
+                                Focus ·{" "}
+                                <span lang="ko">
+                                  {lesson.focusKeys
+                                    .map((k) => (k === " " ? "␣" : k))
+                                    .join(" ")}
+                                </span>
+                              </p>
+                            )}
+                          </div>
+                          <Icon name="arrow" />
+                        </Link>
+                      ))}
+                    </div>
+                  </details>
+                ))}
               </section>
             );
           })}
