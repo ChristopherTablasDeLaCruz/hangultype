@@ -320,7 +320,6 @@ button:disabled { cursor: wait; opacity: .7; }
 /* A shorter version of the home meadow keeps activities in easy reach. */
 .catalog-hero { min-height: calc(var(--nav-space) + clamp(245px, 21vw, 330px)); }
 .catalog-hero .tree { width: 27%; height: 125%; }
-.catalog .warmups { margin-top: -.9rem; }
 .catalog-hero .monkey { top: calc(var(--nav-space) - 1.7rem); width: 17%; height: 65%; left: 9%; }
 .catalog-hero .right-monkey { left: auto; right: 9%; }
 .catalog-hero .flowers { height: 30%; }
@@ -334,38 +333,7 @@ button:disabled { cursor: wait; opacity: .7; }
 }
 .lesson-banner h1 { font-size: clamp(2.25rem, 4.5vw, 4.5rem); font-weight: 900; }
 .lesson-banner h1 span { color: #cd571f; }
-.lesson-banner progress { max-width: 18rem; }
 .lesson-banner > * + * { margin-top: .65rem; }
-.curriculum { max-width: 1040px; padding: 0 1rem; margin: auto; }
-.curriculum section + section { margin-top: 2rem; }
-.phase-heading { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
-.phase-heading::after { content: ""; flex: 1; border-top: 2px dashed #d9dfc2; }
-.phase-heading h2 { font-size: 1.55rem; }
-.phase-heading p, .lesson-card p { color: var(--muted); font-size: 1rem; }
-.lesson-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; }
-.lesson-card {
-  display: flex;
-  align-items: center;
-  gap: 1.2rem;
-  background: #fffefa;
-  padding: 1.25rem;
-  border-radius: 1.6rem;
-  box-shadow: inset 0 0 0 2px #ebe8d7, 0 3px #6147170a;
-  overflow-wrap: anywhere;
-}
-.lesson-card .sample {
-  display: grid;
-  place-items: center;
-  width: 4.4rem;
-  height: 4.4rem;
-  flex: none;
-  font-weight: 800;
-  font-size: 2rem;
-}
-.lesson-card h3 { font-size: 1.35rem; margin: .15rem 0; }
-.lesson-card .lesson-number { color: var(--shade); font-size: .92rem; font-weight: 750; }
-.lesson-number span { color: var(--green); }
-.lesson-card svg { margin-left: auto; flex: none; color: var(--shade); }
 [data-phase="sentences"] .lesson-card { --tile: #d3eee7; --shade: #235952; }
 [data-phase="advanced"] .lesson-card { --tile: #e5e1fe; --shade: #594786; }
 
@@ -604,10 +572,6 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
   .lesson-banner { padding: 32vw 0 3.2rem; width: 82%; }
   .catalog-hero .hills { width: 320%; left: -110%; }
   .catalog-hero .flowers { height: 18%; }
-  .catalog .warmups { margin-top: -.5rem; }
-  .phase-heading { display: block; }
-  .lesson-card { gap: .8rem; padding: 1rem; }
-  .lesson-card .sample { width: 3.25rem; height: 3.25rem; padding: .45rem; }
   .activity .paper { border-radius: 1.7rem; }
   .activity .botanical-title::after, .activity .botanical-title::before { display: none; }
   .activity .monkey { left: 6%; }
@@ -764,16 +728,6 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
     75% { opacity: 1; }
     100% { transform: translateY(38svh) rotate(var(--spin)); opacity: 0; }
   }
-}
-
-.path-next { position: relative; text-align: center; padding: 0 1rem 2.5rem; }
-.path-next .note { margin-top: .85rem; }
-.unit { border-top: 1px solid var(--line); }
-.unit summary { padding: 1rem .35rem; font-size: 1.12rem; overflow-wrap: anywhere; }
-.unit summary span { float: right; color: var(--green); font-size: .95rem; }
-.unit .lesson-grid { padding-bottom: 1.25rem; }
-@media (max-width: 640px) {
-  .unit summary span { display: block; float: none; padding-left: 1.2rem; }
 }
 
 .hint-controls, .hint-setting, .hands { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .65rem 1.2rem; }
