@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/Icon";
 import { Loading } from "@/components/Loading";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -11,31 +12,28 @@ export default function Assessments() {
   const [list, setList] = useState<Awaited<
     ReturnType<typeof api.assessments>
   > | null>();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   useEffect(() => {
     api.assessments().then(setList, () => setList(null));
   }, []);
   return (
     <AccountPanel>
-      <p className="lesson-label">Korean 2-Set · Fixed passages</p>
+      <p className="lesson-label">Korean 2-Set</p>
       <h1 className="botanical-title">Timed assessments</h1>
       <p>
-        Choose a passage. The clock runs from your first input to the final
-        confirmed character. Correct mistakes with Backspace.
+        Choose a passage. Timing starts when you type and stops when you confirm
+        the last character.
       </p>
-      <p className="note">
-        For a record, type unassisted for at least 10 seconds with 90% accuracy
-        or higher. Each passage has its own best score.
-      </p>
-      {!user || !reliableSaves ? (
-        <p className="note">
-          Practice only · Your score will appear at the end.
-        </p>
-      ) : (
-        <Link className="plain-button" href="/profile">
-          My records →
-        </Link>
-      )}
+      {!loading &&
+        (user && reliableSaves ? (
+          <Link className="plain-button" href="/profile#records">
+            My records <Icon name="arrow" />
+          </Link>
+        ) : (
+          <p className="note">
+            Practice only · You’ll see your score without saving it.
+          </p>
+        ))}
       {list === undefined ? (
         <Loading label="Loading passages…" />
       ) : !list?.length ? (
@@ -55,15 +53,31 @@ export default function Assessments() {
         <div className="grid gap-3">
           {list.map((p) => (
             <Link
-              className="btn light"
+              className="passage-link"
               key={p.id}
               href={{ pathname: "/practice", query: { activity: p.id } }}
             >
-              {p.title} · {p.length} strokes →
+              <span>
+                <strong>{p.title}</strong>
+                <small>{p.length} strokes</small>
+              </span>
+              <Icon name="arrow" />
             </Link>
           ))}
         </div>
       )}
+      <details className="score-help">
+        <summary>How scoring works</summary>
+        <p>
+          Five required keystrokes count as one word. Fix mistakes with
+          Backspace. Corrections take time without adding words.
+        </p>
+        <p>
+          Each passage has its own personal record. To qualify, type without
+          help for at least 10 seconds with at least 90% accuracy. Records
+          require a signed-in account with saving enabled.
+        </p>
+      </details>
     </AccountPanel>
   );
 }

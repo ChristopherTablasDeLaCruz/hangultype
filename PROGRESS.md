@@ -76,3 +76,4 @@ Rolling totals avoid recounting each window on every stroke update. A test compa
 
 - Practice, assessments and stats use a shared loading status with decorative Korean keycaps. Motion stops automatically and respects reduced-motion preferences. Practice failures retain navigation and retry actions.
 - F03 Lessons opens the recommended stage and unit. Stage buttons filter the course, expandable units show completion, and a separate practice area holds warm-ups, assessments and review. Narrow layouts include a jump link.
+- F08 Assessment links keep passage names and lengths together. My Stats links focus their destinations after data loads. Review dates and actions reflow on narrow screens.

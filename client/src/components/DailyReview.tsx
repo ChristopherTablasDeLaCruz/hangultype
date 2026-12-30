@@ -5,7 +5,12 @@ import type { Dashboard } from "@/lib/dashboard";
 export function DailyReview({ plan }: { plan: Dashboard["review"] }) {
   if (!plan) return null;
   return (
-    <section id="daily" className="daily-review" aria-label="Daily review">
+    <section
+      tabIndex={-1}
+      id="daily"
+      className="daily-review"
+      aria-label="Daily review"
+    >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h2>Daily review</h2>
         <b>{plan.due ? plan.due + " due" : "All caught up"}</b>
@@ -22,7 +27,7 @@ export function DailyReview({ plan }: { plan: Dashboard["review"] }) {
         <>
           <p>
             {plan.due
-              ? "Start with the oldest due keys. Lower accuracy breaks a tie."
+              ? "Start with the first key. Older reviews come first."
               : "Your next reviews are scheduled. Practice early if you like."}
           </p>
           <ul>
@@ -39,11 +44,16 @@ export function DailyReview({ plan }: { plan: Dashboard["review"] }) {
                       {keyName(item.key)} · {item.accuracy}%
                     </b>
                     <small>
-                      {item.observations} strokes ·{" "}
-                      {item.ready ? "Due" : "Next"} {item.due} UTC
+                      {item.observations} strokes
+                      <br />
+                      {item.ready ? "Due" : "Next"}{" "}
+                      <time dateTime={item.due}>{item.due} UTC</time>
                     </small>
                   </span>
-                  <span>{item.ready ? "Review" : "Practice"} →</span>
+                  <span>
+                    {item.ready ? "Review" : "Practice"}{" "}
+                    <span aria-hidden="true">→</span>
+                  </span>
                 </Link>
               </li>
             ))}

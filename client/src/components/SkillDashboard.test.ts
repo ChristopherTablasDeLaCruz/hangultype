@@ -96,4 +96,6 @@ it("offers a due exercise with an explanation and a lesson fallback", () => {
   expect(html).toContain("Shift + R");
   expect(html).toContain("activity=r1-3132-00");
   expect(html).toContain("1 due");
+  expect(html).toContain('dateTime="2026-12-30"');
+  expect(html).toContain('id="records"');
 });

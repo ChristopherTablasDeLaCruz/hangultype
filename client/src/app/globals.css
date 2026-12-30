@@ -760,3 +760,11 @@ summary { padding: .7rem 0; font-size: 1rem; font-weight: 650; }
   .garden-loading i { animation: tap-key 1.3s ease-in-out 3; }
   @keyframes tap-key { 25% { transform: translateY(3px); box-shadow: none; } 50% { transform: none; } }
 }
+
+.passage-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1.15rem; background: #fffefa; border: 1px solid #a6b999; border-radius: 1rem; text-align: left; box-shadow: 0 2px #204b301a; }
+.passage-link:hover { background: #edf6df; border-color: var(--green); }
+.passage-link svg { color: var(--green); }
+.passage-link small { display: block; font-size: .95rem; color: var(--muted); }
+.score-help { text-align: left; font-size: 1rem; }
+.score-help summary { color: var(--green); }
+.score-help p + p { margin-top: .6rem; }

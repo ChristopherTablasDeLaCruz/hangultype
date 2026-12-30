@@ -203,10 +203,40 @@
 }
 @container (max-width:24rem) {
   .daily-review li a {
-    flex-wrap: wrap;
-    gap: 0.45rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.35rem 0.7rem;
   }
   .daily-review li a > span:last-child {
-    margin-left: auto;
+    grid-column: 2;
   }
+}
+
+.activity:has(.skills) .scenery {
+  max-height: 60rem;
+  mask-image: linear-gradient(black 65%, transparent);
+}
+.skills h2 {
+  margin-bottom: 0.45rem;
+  scroll-margin-top: 1rem;
+}
+.skills .trend label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  flex: 1 1 12rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.skills .trend select {
+  width: 100%;
+  min-height: 44px;
+  background: white;
+  font-weight: 500;
+}
+.daily-review details {
+  margin-top: 0.5rem;
+}
+.daily-review small {
+  color: var(--muted);
 }

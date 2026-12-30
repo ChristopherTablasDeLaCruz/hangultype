@@ -1,7 +1,7 @@
 "use client";
 import { DailyReview } from "./DailyReview";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Lesson } from "@/types/lesson";
 import { keyName } from "@/utils/korean/keys";
 import {
@@ -32,6 +32,16 @@ export function SkillDashboard({
   data: Dashboard;
   lessons: Lesson[];
 }) {
+  // The dashboard arrives after navigation, so the browser may miss its anchor.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (
+      (id === "records" || id === "daily") &&
+      document.activeElement === document.body
+    ) {
+      document.getElementById(id)?.focus();
+    }
+  }, []);
   const [picked, pick] = useState<string>();
   const [metric, setMetric] = useState<"accuracy" | "wpm">("accuracy");
   const [help, setHelp] = useState("all");
@@ -72,7 +82,9 @@ export function SkillDashboard({
   return (
     <section className="skills" aria-label="Key progress">
       <DailyReview plan={data.review} />
-      <h2>Personal records</h2>
+      <h2 id="records" tabIndex={-1}>
+        Personal records
+      </h2>
       {data.records?.length ? (
         data.records.map((r) => (
           <p key={r.id}>
@@ -89,7 +101,7 @@ export function SkillDashboard({
         <p>No qualifying passage yet.</p>
       )}
       <Link href="/assessments" className="plain-button">
-        Timed assessments · Fixed v1 →
+        Timed assessments →
       </Link>
       <h2 className="mt-4">Key progress</h2>
       <p>
