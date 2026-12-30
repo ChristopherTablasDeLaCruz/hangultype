@@ -353,3 +353,41 @@ def test_shared_save_budget(client, authed, monkeypatch):
         assert response.status_code == 429 and "Retry-After" in response.headers
     monkeypatch.setattr(operations, "monotonic", lambda: 62)
     budget.check(USER_ID)
+
+
+def test_dashboard_requires_auth(client, mock_db):
+    assert client.get("/v2/me/dashboard").status_code == 401
+    mock_db.table.assert_not_called()
+
+
+def test_dashboard_uses_token_owner_and_pages(client, authed):
+    from uuid import uuid4
+
+    select = authed.table.return_value.select.return_value
+    query = select.eq.return_value.eq.return_value.not_.is_.return_value.order.return_value.order.return_value
+
+    def row():
+        return dict(
+            verified=True,
+            submission=dict(submission(), client_submission_id=str(uuid4())),
+        )
+
+    query.range.return_value.execute.side_effect = [
+        MagicMock(count=2, data=[row()]),
+        MagicMock(data=[row()]),
+    ]
+    response = client.get("/v2/me/dashboard?user_id=" + OTHER_ID)
+    assert select.eq.call_args_list == [call("user_id", USER_ID)] * 2
+    assert query.range.call_args_list == [call(0, 249), call(1, 250)]
+    assert response.json()["attempts"] == 2
+    assert response.json()["skills"]["ㅗ"]["overall"]["observations"] == 30
+    assert (
+        "client_submission_id" not in response.text
+        and "target_sha256" not in response.text
+    )
+
+
+def test_dashboard_rejects_partial_history(client, authed):
+    query = authed.table.return_value.select.return_value.eq.return_value.eq.return_value.not_.is_.return_value.order.return_value.order.return_value
+    query.range.return_value.execute.return_value = MagicMock(count=1, data=[])
+    assert client.get("/v2/me/dashboard").status_code == 503

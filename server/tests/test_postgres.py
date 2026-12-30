@@ -39,6 +39,7 @@ def test_atomic_receipts():
             insert into attempts values (default,gen_random_uuid(),'one',20,90,10,true);
         """)
         db.execute(Path("migrations/001_submissions.sql").read_text())
+        db.execute(Path("migrations/003_dashboard.sql").read_text())
         assert db.execute(
             "select count(*) from attempts where submission is null"
         ).fetchone() == (1,)

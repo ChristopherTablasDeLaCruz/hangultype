@@ -201,3 +201,46 @@ def record_submission(
     if receipt["status"] == "invalid":
         raise HTTPException(status_code=422, detail="Lesson target or strokes changed")
     return {"status": "success", "data": receipt}
+
+
+@app.get("/v2/me/dashboard")
+def read_dashboard(
+    user_id: str = Depends(get_current_user_id), db: Client = Depends(get_supabase)
+):
+    from .mastery import dashboard
+
+    def facts():
+        offset = 0
+        total = None
+        while total is None or offset < total:
+            page = (
+                db.table("attempts")
+                .select(
+                    "verified,submission",
+                    count=CountMethod.exact if total is None else None,
+                )
+                .eq("user_id", user_id)
+                .eq("verified", True)
+                .not_.is_("submission", "null")
+                .order("created_at")
+                .order("id")
+                .range(offset, offset + 249)
+                .execute()
+            )
+            if total is None:
+                total = page.count
+            if total is None or (not page.data and offset < total):
+                raise ValueError("Incomplete evidence")
+            for row in page.data:
+                if offset >= total:
+                    return
+                if not isinstance(row, dict):
+                    raise ValueError("Invalid attempt")
+                offset += 1
+                yield row
+
+    try:
+        return dashboard(facts())
+    except Exception:
+        logger.error("Dashboard unavailable")
+        raise HTTPException(503, "Could not load skill evidence")

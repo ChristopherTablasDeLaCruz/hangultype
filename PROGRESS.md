@@ -26,6 +26,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## M3 · Mastery and measurement
 
+- B08 `GET /v2/me/dashboard` replays paginated, owner-scoped attempts and returns stroke evidence plus the last ten eligible lesson results. Apply migration 001 first. Optional index 003 runs outside a transaction. Profile full-history query cost before general rollout.
+
 - B05 [stroke-v1](server/app/mastery.py) rebuilds key levels from verified v2 facts in save order. Each key uses its latest 20 attempts with attributable observations. A missing key means no evidence. No lesson completion or historical average grants mastery.
 - Proficiency requires 20 observations in two or more attempts with 90% accuracy. Mastery also requires 20 independent observations at 95% across three or more attempts on two UTC practice days. Days use reported completion time. Two consecutive weak results below the qualifying level can lower the current level one step. The best level remains visible.
 - These draft thresholds need learner validation. The current data supports strokes only. Compound blocks and assessments need separate evidence.
