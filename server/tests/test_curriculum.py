@@ -64,3 +64,14 @@ def test_unit_titles_cover_the_whole_catalog():
     del plan["unitTitles"]["1.1"]
     with pytest.raises(ValueError, match="unit title"):
         validate(read_rows(ROOT / "v2.csv"), plan)
+
+
+@pytest.mark.parametrize("field", ["introduction", "difficulty"])
+def test_stale_exceptions(field):
+    plan = json.loads((ROOT / "progression.json").read_text())
+    if field == "introduction":
+        plan["introductions"]["1.1.1"] += "ㅏ"
+    else:
+        plan["difficultyResets"].append("1.1.1")
+    with pytest.raises(ValueError, match=field):
+        validate(read_rows(ROOT / "v2.csv"), plan)

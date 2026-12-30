@@ -8,8 +8,8 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 | ID | Working locally | Remaining |
 | --- | --- | --- |
-| F01 | [150 lessons in 24 units](curriculum/), separate introduction and review metadata, validation, version manifest, import comparison and read-only preview | Review curriculum content and compare against a current catalog export. Resolve changed lesson IDs and historical progress before publication. |
-| F02 | [Automated replay](client/src/utils/typing/curriculum.test.ts) covers every practice line, Shift, broken composition, recovery and completion. Quoted words stay together. | Run the [native input and accessibility checklist](curriculum/README.md#verification-and-remaining-checks) on macOS, Windows, iOS and Android. |
+| F01 | [150 lessons in 24 units](curriculum/), separate introduction and review metadata, validation including duplicate introductions and stale difficulty exceptions, version manifest, import comparison and read-only preview | Review curriculum content and compare against a current catalog export. Resolve changed lesson IDs and historical progress before publication. |
+| F02 | [Automated replay](client/src/utils/typing/curriculum.test.ts) runs exhaustively in CI and covers every practice line, Shift, broken composition, recovery and completion. Quoted words stay together. | Run the [native input and accessibility checklist](curriculum/README.md#verification-and-remaining-checks) on macOS, Windows, iOS and Android. |
 | F03 | [Unit path](client/src/utils/typing/path.ts) uses unit titles, completion counts and a next activity even when progress is unavailable. | Check real account histories against the revised catalog. Distinguish mastery from completion once M3 has evidence. |
 | F04 | Keyboard setup, home row, transparent moving hands, finger directions and both Shift keys | Observe first-time learners and verify guidance with assistive technology and mobile keyboards. |
 | F05 | Beginner observation protocol in the rollout guide | Run consented sessions. Record how many beginners enable Korean input, finish lesson one and find the next activity without coaching. |

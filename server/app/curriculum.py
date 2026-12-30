@@ -65,6 +65,7 @@ def validate(rows: list[dict], plan: dict) -> dict:
     known = set(plan["known"])
     previous = (1, 1, 0)
     difficulty = 1
+    resets = set()
     hashes = {}
     units = set()
     for index, row in enumerate(rows):
@@ -82,6 +83,8 @@ def validate(rows: list[dict], plan: dict) -> dict:
             raise ValueError(f"{name}: invalid ID or ordering after {previous}")
         units.add(name.rsplit(".", 1)[0])
         previous = position
+        if lesson.difficulty < difficulty:
+            resets.add(name)
         if lesson.difficulty < difficulty and name not in plan["difficultyResets"]:
             raise ValueError(f"{name}: unexpected difficulty decrease")
         difficulty = lesson.difficulty
@@ -113,7 +116,10 @@ def validate(rows: list[dict], plan: dict) -> dict:
             raise ValueError(
                 f"{name}: check focusKeys/reviewKeys {sorted(mismatch | (focus & review))}"
             )
-        new = set(introduced.get(name, ""))
+        declared = introduced.get(name, "")
+        if not isinstance(declared, str) or len(set(declared)) != len(declared):
+            raise ValueError(f"{name}: invalid or duplicate introduction")
+        new = set(declared)
         if new != set(sequence) - known or not new <= focus:
             raise ValueError(
                 f"{name}: check introduction order, expected new {sorted(new)}, found {sorted(set(sequence) - known)}"
@@ -122,6 +128,8 @@ def validate(rows: list[dict], plan: dict) -> dict:
         hashes[name] = hashlib.sha256(sequence.encode()).hexdigest()
     if not rows or set(introduced) - hashes.keys():
         raise ValueError("Missing introductions or empty curriculum")
+    if sorted(resets) != sorted(plan["difficultyResets"]):
+        raise ValueError("Remove stale or duplicate difficulty resets")
     titles = plan["unitTitles"]
     if units != titles.keys() or any(
         not isinstance(t, str) or not t.strip() for t in titles.values()

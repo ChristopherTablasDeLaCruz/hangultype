@@ -31,7 +31,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Test
-        run: npm test
+        run: EXHAUSTIVE_HINTS=1 npm test
 
       - name: Build
         run: npm run build
