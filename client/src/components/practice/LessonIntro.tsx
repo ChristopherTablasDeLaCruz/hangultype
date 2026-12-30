@@ -1,3 +1,4 @@
+import { HintMode, HintSettings, HomeRow } from "./Hints";
 import { Lesson } from "@/types/lesson";
 import { keyName } from "@/utils/korean/keys";
 import { Icon } from "../Icon";
@@ -8,6 +9,8 @@ interface LessonIntroProps {
   onStart: () => void;
   warmup: boolean;
   firstStroke: string;
+  mode?: HintMode;
+  change?: (mode: HintMode) => void;
 }
 
 export function LessonIntro({
@@ -16,7 +19,10 @@ export function LessonIntro({
   onStart,
   warmup,
   firstStroke,
+  mode = "full",
+  change,
 }: LessonIntroProps) {
+  const guided = mode === "full" || mode === "keys";
   const key = keyName(firstStroke);
   return (
     <section className="paper intro">
@@ -25,8 +31,9 @@ export function LessonIntro({
         {totalLines === 1 ? "line" : "lines"}
       </p>
       <h1 className="botanical-title">{lesson.title}</h1>
-      {lesson.instructions && <p>{lesson.instructions}</p>}
-      {lesson.focusKeys.length > 0 &&
+      {guided && lesson.instructions && <p>{lesson.instructions}</p>}
+      {guided &&
+        lesson.focusKeys.length > 0 &&
         (warmup || lesson.phase === "foundation") && (
           <div className="letter-tiles">
             {lesson.focusKeys.map((letter, index) => (
@@ -39,7 +46,7 @@ export function LessonIntro({
         )}
       <p className="setup-cue">
         Switch to <b>Korean 2-Set</b> before you start.{" "}
-        {key && (
+        {guided && key && (
           <>
             First, press{" "}
             <span className="whitespace-nowrap">
@@ -48,6 +55,8 @@ export function LessonIntro({
           </>
         )}
       </p>
+      {change && <HintSettings mode={mode} change={change} />}
+      {mode === "full" && <HomeRow />}
       <button className="btn start" autoFocus onClick={onStart}>
         Let’s type <Icon name="arrow" />
       </button>

@@ -1,0 +1,52 @@
+export type HintMode = "full" | "keys" | "request" | "off";
+export function HintSettings({
+  mode,
+  change,
+}: {
+  mode: HintMode;
+  change: (mode: HintMode) => void;
+}) {
+  return (
+    <label className="hint-setting">
+      Typing hints
+      <select
+        value={mode}
+        onChange={(event) => change(event.target.value as HintMode)}
+      >
+        <option value="full">Keys & fingers</option>
+        <option value="keys">Keys only</option>
+        <option value="request">On request</option>
+        <option value="off">Off</option>
+      </select>
+    </label>
+  );
+}
+
+export function HomeRow() {
+  return (
+    <details className="home-row">
+      <summary>Where do my fingers go?</summary>
+      <p>
+        Rest your index fingers on the raised marks at F and J. Let the other
+        fingers settle beside them.
+      </p>
+      <div className="hands">
+        {["ASDF", "JKL;"].map((keys, i) => (
+          <div key={keys}>
+            <strong>{i ? "Right hand" : "Left hand"}</strong>
+            <div>
+              {[...keys].map((key) => (
+                <kbd key={key}>{key}</kbd>
+              ))}
+            </div>
+            <small>{i ? "Index → pinky" : "Pinky → index"}</small>
+          </div>
+        ))}
+      </div>
+      <p>
+        Use a thumb for Space. Try D (<span lang="ko">ㅇ</span>) then K (
+        <span lang="ko">ㅏ</span>) to build <span lang="ko">아</span>.
+      </p>
+    </details>
+  );
+}

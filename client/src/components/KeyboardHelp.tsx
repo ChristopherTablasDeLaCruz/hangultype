@@ -1,4 +1,5 @@
 "use client";
+import { HomeRow } from "./practice/Hints";
 
 import { useRef, useState } from "react";
 import { normalizeHangul } from "@/utils/korean/decomposition";
@@ -70,6 +71,7 @@ export function KeyboardHelp({
             Choose the 2-Set or QWERTY layout.
           </li>
         </ul>
+        <HomeRow />
         <label htmlFor="try-key" className="block font-bold">
           Try H or tap <span lang="ko">ㅗ</span> on your keyboard.
         </label>
