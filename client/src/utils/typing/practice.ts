@@ -216,7 +216,18 @@ export function measureEdit(
   const latin =
     /[a-z]/i.test(current[end - 1]) &&
     !/[a-z]/i.test(target.strokes[end - 1] ?? "");
-  return { total: end - start, errors, misses, latin };
+  // Only a single appended stroke at the correct frontier has a clear target.
+  // Replacements, merged edits and typing past an error remain unattributed.
+  const expected =
+    start === previous.length &&
+    start === before.matched &&
+    !before.invalid &&
+    end === start + 1 &&
+    !latin &&
+    (inputType === "insertText" || inputType === "insertCompositionText")
+      ? target.strokes[start]
+      : undefined;
+  return { total: end - start, errors, misses, latin, expected };
 }
 
 export function reviewCharacters(misses: string[]) {
@@ -249,6 +260,7 @@ export function newRun(target: Line) {
     end: 0,
     total: 0,
     errors: 0,
+    buckets: {} as Record<string, { correct: number; errors: number }>,
     misses: [] as string[],
     pasted: false,
   };
@@ -272,6 +284,17 @@ export function updateRun(
     run.line,
   );
   const edit = measureEdit(target, run.line, line, inputType);
+  let buckets = run.buckets;
+  if (edit.expected) {
+    const old = buckets[edit.expected] ?? { correct: 0, errors: 0 };
+    buckets = {
+      ...buckets,
+      [edit.expected]: {
+        correct: old.correct + 1 - edit.errors,
+        errors: old.errors + edit.errors,
+      },
+    };
+  }
   const start = run.start || (edit.total ? now : 0);
   return {
     value,
@@ -279,6 +302,7 @@ export function updateRun(
     composing,
     start,
     end: line.complete && !composing ? now : 0,
+    buckets,
     total: run.total + edit.total,
     errors: run.errors + edit.errors,
     misses: edit.misses.length ? run.misses.concat(edit.misses) : run.misses,

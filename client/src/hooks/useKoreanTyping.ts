@@ -28,6 +28,7 @@ export function useKoreanTyping(lines: ReturnType<typeof describeLine>[]) {
         ...newRun(next),
         total: prev.total,
         errors: prev.errors,
+        buckets: prev.buckets,
         misses: prev.misses,
         pasted: prev.pasted,
         start: prev.start,
