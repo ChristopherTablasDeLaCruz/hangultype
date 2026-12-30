@@ -39,6 +39,7 @@ Only the result screen animates the monkeys. Finishing a full lesson also trigge
 
 - **Progress** - The practice screen shows the current line, matching progress and accuracy. Expand accuracy for words per minute.
 - **Cloud Sync** - Progress saved to Supabase
+- **Learning path** - Browse lessons by unit, resume the first unfinished activity and adjust key and finger hints during practice. See the [v2 preview and migration guide](curriculum/README.md).
 - **User Profiles** - Track completed lessons and view aggregated stats
 - **Personal review** - After a lesson, practice up to six of your most missed Hangul characters twice. Review runs stay in memory and do not change cloud stats.
 
@@ -49,7 +50,7 @@ Select Korean 2-Set in your operating system. Type the highlighted line, includi
 - **Accuracy** starts at 100%. Each new two-set stroke counts as an attempt. Incorrect strokes count immediately. Backspace and navigation keys add no attempts. For a target of `ㅗ`, typing `h`, deleting it and typing `ㅗ` yields 50% accuracy. A shifted letter counts once. A compound such as `ㅘ` counts as two strokes.
 - **Done** tracks matching strokes from the start of each line. The last percent requires a committed match. A temporary `한` while composing `하나` is valid progress.
 - **WPM** uses five attempted strokes per word, timed from first input through completion. These are estimates from input changes, including on mobile. IMEs can group or replace strokes. Historical attempts retain their original backspace-based scores.
-- **Saving** is for signed-in lessons. Guest practice, warm-ups, review, detected pastes and drops, and runs shorter than 10 ms do not submit scores. Wait for confirmation before leaving. If confirmation fails, check My Stats before retrying. There is no offline queue. The API excludes attempts at or above 250 rounded WPM from progress. This is a plausibility check on client-supplied numbers and cannot prove that a lesson was typed.
+- **Saving** is for signed-in lessons. Guest practice, warm-ups, review, detected pastes and drops, and runs shorter than 10 ms do not submit scores. Wait for confirmation before leaving. If confirmation fails, check My Stats before retrying. The default legacy endpoint has no offline queue. The optional [v2 save flow](curriculum/README.md) retries signed-in summaries with a stable submission ID. The API excludes attempts at or above 250 rounded WPM from progress. This is a plausibility check on client-supplied numbers and cannot prove that a lesson was typed.
 
 ## Tech Stack
 
@@ -98,6 +99,7 @@ touch .env.local
 # NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 # NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 # NEXT_PUBLIC_API_URL=http://localhost:8000
+# NEXT_PUBLIC_ATTEMPTS_V2=false  # enable after the database and API rollout
 
 # Run development server
 npm run dev
@@ -183,7 +185,7 @@ VALUES
    '{"targetText":"과 닭 하나 일기","instructions":"Follow the hints for each syllable.","focusKeys":[]}');
 ```
 
-Keep the Supabase service key in `server/.env` only. Review policies and grants separately for existing databases. Public lesson data comes from `GET /lessons`. Only include public curriculum content in `content_json`. This repository does not include production lesson data.
+Keep the Supabase service key in `server/.env` only. Review policies and grants separately for existing databases. Public lesson data comes from `GET /lessons`. Only include public curriculum content in `content_json`. The [150-lesson candidate and read-only preview](curriculum/README.md) are separate from deployed lesson data.
 
 ## 📁 Project Structure
 
