@@ -67,3 +67,28 @@ def test_ambiguous_evidence_excluded():
     row["submission"].update(strokes={}, unattributed=dict(correct=10, errors=0))
     report = dashboard([row])
     assert report["attributed"] == 0 and report["total"] == 10 and not report["skills"]
+
+
+def test_rolling_evidence_matches_recount_after_every_attempt():
+    from app.mastery import WINDOW, Sample, Skill
+
+    skill = Skill()
+    history = []
+    for i in range(100):
+        sample = Sample(i % 7, 7, i % 3 == 0 and i < 55, str(i // 4))
+        history.append(sample)
+        skill.add(sample)
+        recent = history[-WINDOW:]
+        for name, entries in [
+            ("overall", recent),
+            ("independent", [s for s in recent if s.independent]),
+        ]:
+            correct = sum(s.correct for s in entries)
+            total = sum(s.total for s in entries)
+            assert skill.report()[name] == dict(
+                observations=total,
+                correct=correct,
+                attempts=len(entries),
+                days=len({s.day for s in entries}),
+                accuracy=round(100 * correct / total, 1) if total else None,
+            )

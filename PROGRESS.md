@@ -35,7 +35,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - B05 [stroke-v1](server/app/mastery.py) rebuilds key levels from verified v2 facts in save order. Each key uses its latest 20 attempts with attributable observations. A missing key means no evidence. No lesson completion or historical average grants mastery.
 - Proficiency requires 20 observations in two or more attempts with 90% accuracy. Mastery also requires 20 independent observations at 95% across three or more attempts on two UTC practice days. Days use reported completion time. Two consecutive weak results below the qualifying level can lower the current level one step. The best level remains visible.
-- These draft thresholds need learner validation. The current data supports strokes only. Compound blocks and assessments need separate evidence.
+- These draft thresholds need learner validation. Mastery covers strokes. Compound blocks still need separate evidence. Assessment records are independent of stroke mastery.
 
 ## M4 · Personalized practice
 
@@ -45,27 +45,29 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - B06 The versioned [drill bank](server/app/review_v1.json) covers every curriculum stroke. Drills use previously observed strokes plus spacing, rotate deterministically, limit each token to two repetitions and fit one practice line. Keep v1 immutable for replay.
 
-## Later milestones
+## Remaining milestone checks
 
 | Milestone | Remaining work |
 | --- | --- |
 | M3 · Measurement | F06 supports full, keys-only, on-request and off. Opening Keyboard Help counts as guidance. On-request and off display independent status. Optional fading switches from hands to keys to requests in thirds. The attempt stays guided. Assessments lock hints off. Timed assessments and records (F07) are implemented at `/assessments`. Guests can practice without saving. Validate the passage bank and cutoffs with learners. Recent charts filter by lesson and help level. Longer time windows and assessment calibration remain open. |
-| M4 · Personalized practice | Verify the signed-in feedback loop on staging. Measure learning outcomes and service performance (B08–B10). Current missed-character review lasts one session. |
+| M4 · Personalized practice | Verify the signed-in feedback loop on staging. Measure learning outcomes and hosted service performance under load (B08–B10). Current missed-character review lasts one session. |
 | M5 · Access and engagement | Prioritize guest history and opt-in merge, bilingual UI, rewards, goals, placement and free or story typing (F09–F14) using learner feedback. Finish deployment and load-test work (B10). |
 | M6 · Classroom pilot | Confirm partner need and privacy requirements before building roles, assignments, reporting and personalized classroom activities (C01–C04). |
 
 ## Verification for candidate v2-candidate.3
 
 - The exhaustive client run passed 310 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. In the sample dashboard, selecting ㄲ displayed 32 of 40 correct, switching to Speed showed WPM, and its practice link opened 2.3.1 with focus on the input. The guest preview marked a 9.2-second passage practice only and opened the recommended ㅓ exercise with a J hint on request. These checks used simulated text input. Native IME testing is still open.
-- The local backend run passed 80 tests with 91.27% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Replaying a due drill and fixed assessment twice through the API produced two activity receipts, one schedule change and one record without adding lesson completions. Hosted Supabase policies still need verification.
+- The local backend run passed 81 tests with 91.51% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Replaying a due drill and fixed assessment twice through the API produced two activity receipts, one schedule change and one record without adding lesson completions. Hosted Supabase policies still need verification.
 - The client build, TypeScript, ESLint, curriculum manifest, Ruff and mypy checks passed. [Reproduction and rollout instructions](curriculum/README.md) include the optional exhaustive run.
 
 ## B08 · Local dashboard timings
 
 Run `python -m checks.dashboard` from `server` with development dependencies. The [benchmark](server/checks/dashboard.py) checks each response through FastAPI with synthetic lesson histories and in-memory pages. It discards one warm-up and measures 20 sequential requests per size. This excludes real authentication, database, network and concurrent load.
 
-| Attempts | Initial median | Initial p95 |
-| --- | ---: | ---: |
-| 24 | 7.4 ms | 8.8 ms |
-| 250 | 25.7 ms | 28.9 ms |
-| 1,000 | 91.0 ms | 95.9 ms |
+| Attempts | Initial median | Initial p95 | Rolling totals median | Rolling totals p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 24 | 7.4 ms | 8.8 ms | 3.7 ms | 4.2 ms |
+| 250 | 25.7 ms | 28.9 ms | 14.1 ms | 14.7 ms |
+| 1,000 | 91.0 ms | 95.9 ms | 45.3 ms | 48.9 ms |
+
+Rolling totals avoid recounting each window on every stroke update. A test compares both windows against a full recount after each of 100 attempts. The endpoint still reads the full history. Check hosted query plans and page latency before deciding whether to store incremental summaries.

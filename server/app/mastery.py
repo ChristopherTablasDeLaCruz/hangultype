@@ -1,6 +1,6 @@
 """Replay immutable v2 facts in save order. No skill is inferred from legacy scores."""
 
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from datetime import UTC, date, datetime, timedelta
 from typing import Iterable, NamedTuple
 
@@ -22,39 +22,61 @@ class Sample(NamedTuple):
     day: str
 
 
-def summarize(samples: list[Sample]) -> dict:
-    total = sum(s.total for s in samples)
-    correct = sum(s.correct for s in samples)
-    return dict(
-        observations=total,
-        correct=correct,
-        attempts=len(samples),
-        days=len({s.day for s in samples}),
-        accuracy=round(100 * correct / total, 1) if total else None,
-    )
+class Totals:
+    """Counts for the current skill window, including distinct practice days."""
 
+    def __init__(self) -> None:
+        self.observations = self.correct = self.attempts = 0
+        self.days: Counter[str] = Counter()
 
-def meets(group: dict, threshold: int, attempts: int, days: int = 1) -> bool:
-    return (
-        group["observations"] >= 20
-        and group["attempts"] >= attempts
-        and group["days"] >= days
-        and 100 * group["correct"] >= threshold * group["observations"]
-    )
+    def update(self, sample: Sample, delta: int):
+        self.observations += delta * sample.total
+        self.correct += delta * sample.correct
+        self.attempts += delta
+        self.days[sample.day] += delta
+        if not self.days[sample.day]:
+            del self.days[sample.day]
+
+    def meets(self, threshold: int, attempts: int, days: int = 1) -> bool:
+        return (
+            self.observations >= 20
+            and self.attempts >= attempts
+            and len(self.days) >= days
+            and 100 * self.correct >= threshold * self.observations
+        )
+
+    def report(self):
+        return dict(
+            observations=self.observations,
+            correct=self.correct,
+            attempts=self.attempts,
+            days=len(self.days),
+            accuracy=round(100 * self.correct / self.observations, 1)
+            if self.observations
+            else None,
+        )
 
 
 class Skill:
     def __init__(self) -> None:
         self.recent: deque[Sample] = deque(maxlen=WINDOW)
+        self.overall = Totals()
+        self.solo = Totals()
         self.level = self.best = self.struggles = 0
 
     def add(self, sample: Sample):
+        if len(self.recent) == WINDOW:
+            expired = self.recent.popleft()
+            self.overall.update(expired, -1)
+            if expired.independent:
+                self.solo.update(expired, -1)
         self.recent.append(sample)
-        self.overall = summarize(list(self.recent))
-        self.solo = summarize([s for s in self.recent if s.independent])
+        self.overall.update(sample, 1)
+        if sample.independent:
+            self.solo.update(sample, 1)
         eligible = 0
-        if meets(self.overall, 90, 2):
-            eligible = 2 if meets(self.solo, 95, 3, 2) else 1
+        if self.overall.meets(90, 2):
+            eligible = 2 if self.solo.meets(95, 3, 2) else 1
         # Preserve achievements through one poor attempt or a gap in evidence.
         threshold = 95 if self.level == 2 and sample.independent else 90
         if eligible >= self.level:
@@ -73,8 +95,8 @@ class Skill:
         return dict(
             level=LEVELS[self.level],
             best=LEVELS[self.best],
-            overall=self.overall,
-            independent=self.solo,
+            overall=self.overall.report(),
+            independent=self.solo.report(),
         )
 
 
@@ -131,8 +153,8 @@ def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
             attributed += size
             skills[key].add(Sample(count.correct, size, independent, day))
             group = skills[key].overall
-            if group["observations"] >= 5 and key not in schedule:
-                wait = 0 if group["accuracy"] < 90 else 1
+            if key not in schedule and group.observations >= 5:
+                wait = 0 if group.report()["accuracy"] < 90 else 1
                 schedule[key] = Schedule(end.date() + timedelta(days=wait))
             if task and key == task["focusKeys"][0] and key in schedule and size >= 2:
                 schedule[key].review(
