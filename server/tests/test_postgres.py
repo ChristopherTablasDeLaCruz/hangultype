@@ -117,6 +117,16 @@ def verify_api_retry(db, payload):
     receipts = []
 
     def rpc(name, params):
+        if name == "record_activity":
+
+            def save_activity():
+                receipt = db.execute(
+                    "select record_activity(%s,%s,%s)",
+                    (params["p_user"], Jsonb(params["p_body"]), params["p_verified"]),
+                ).fetchone()[0]
+                return SimpleNamespace(data=receipt)
+
+            return SimpleNamespace(execute=save_activity)
         assert name == "record_submission"
 
         def execute():
@@ -161,9 +171,10 @@ def verify_api_retry(db, payload):
                 ).status_code
                 == 409
             )
+            verify_review_loop(client, db, adapter, owner, body)
         assert db.execute(
             "select count(*) from attempts where user_id=%s", (owner,)
-        ).fetchone() == (1,)
+        ).fetchone() == (5,)
     finally:
         del app.dependency_overrides[get_supabase]
 
@@ -217,3 +228,67 @@ def verify_activity(db, user, payload):
         assert db.execute(
             "select count(*) from public.attempts where user_id=%s", (user,)
         ).fetchone() == (1,)
+
+
+def verify_review_loop(client, db, adapter, owner, body):
+    """Read real saved facts through a single-page PostgREST stand-in."""
+    from collections import Counter
+    from types import SimpleNamespace
+
+    from app.curriculum import strokes
+
+    def fetch():
+        assert adapter.table.call_args.args == ("practice_facts",)
+        assert query.eq.call_args.args == ("user_id", str(owner))
+        rows = db.execute(
+            """select to_jsonb(f) from practice_facts f
+               where user_id=%s and verified order by created_at,id""",
+            (owner,),
+        ).fetchall()
+        return SimpleNamespace(count=len(rows), data=[r[0] for r in rows])
+
+    query = adapter.table.return_value.select.return_value
+    page = query.eq.return_value.eq.return_value.not_.is_.return_value
+    page.order.return_value.order.return_value.range.return_value.execute.side_effect = fetch
+    for _ in range(4):
+        lesson = dict(body, client_submission_id=str(uuid4()))
+        assert client.post("/v2/attempts", json=lesson).status_code == 200
+
+    def dashboard():
+        return client.get("/v2/me/dashboard").raise_for_status().json()
+
+    def finish(identifier):
+        task = client.get(f"/v2/activities/{identifier}").raise_for_status().json()
+        text = task["targetText"]
+        keys = Counter(strokes(text))
+        attempt = dict(
+            body,
+            lesson_id=identifier,
+            mode=task["mode"],
+            client_submission_id=str(uuid4()),
+            target_sha256=hashlib.sha256(text.encode()).hexdigest(),
+            scoring_version="fixed-v1"
+            if task["mode"] == "assessment"
+            else "attempted-v1",
+            strokes={key: dict(correct=n, errors=0) for key, n in keys.items()},
+            unattributed=dict(correct=0, errors=0),
+            total_keystrokes=sum(keys.values()),
+            start_time=86400000,
+            end_time=86430000,
+        )
+        receipt = client.post("/v2/activities", json=attempt).raise_for_status().json()
+        assert client.post("/v2/activities", json=attempt).json() == receipt
+
+    item = dashboard()["review"]["items"][0]
+    assert item["key"] == "ㅇ" and item["observations"] == 5
+    finish(item["id"])
+    finish("garden-1")
+    summary = dashboard()
+    review = summary["review"]["items"][0]
+    assert review["reviews"] == 1 and review["due"] == "1970-01-03"
+    assert summary["attempts"] == 5
+    assert summary["skills"]["ㅇ"]["overall"]["attempts"] == 6
+    assert [record["wpm"] for record in summary["records"]] == [21]
+    assert db.execute(
+        "select count(*) from activity_attempts where user_id=%s", (owner,)
+    ).fetchone() == (2,)
