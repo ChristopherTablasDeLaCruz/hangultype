@@ -198,7 +198,7 @@ def dashboard(rows: Iterable[dict], today: date | None = None) -> dict:
     return dict(
         review=plan(reports, schedule, today),
         lastReview=last_review,
-        daily=dict(day=today.isoformat(),lessons=len(daily_lessons)),
+        daily=dict(day=today.isoformat(), lessons=len(daily_lessons)),
         records=list(records.values()),
         version=VERSION,
         window=WINDOW,
