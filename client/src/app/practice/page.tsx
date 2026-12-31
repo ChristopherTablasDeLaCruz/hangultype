@@ -6,6 +6,11 @@ import { api } from "@/lib/api";
 import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Garden, GardenHeader } from "@/components/Garden";
+import {
+  KoreanStory,
+  useKoreanStory,
+} from "@/components/practice/StoryLanguage";
+import { messages } from "@/app/write/messages";
 import { stories } from "@/utils/typing/stories";
 import { getWarmup } from "@/utils/typing/warmups";
 import Link from "next/link";
@@ -106,6 +111,7 @@ function PracticeRun({
   change: (mode: HintMode) => void;
   restart: (text: string) => void;
 }) {
+  const ko = useKoreanStory();
   const inputRef = useRef<HTMLInputElement>(null);
   const [intro, setIntro] = useState(!review);
   const lines = useMemo(
@@ -173,6 +179,7 @@ function PracticeRun({
         }}
       />
       <main
+        lang={ko ? "ko" : "en"}
         id="main"
         tabIndex={-1}
         className={typing ? "practice" : "activity"}
@@ -180,7 +187,7 @@ function PracticeRun({
         {!typing && <Garden celebrate={finished} />}
         {finished && (
           <h1 className="sr-only">
-            {review ? "Character review" : lesson.title}
+            {review ? (ko ? "글자 복습" : "Character review") : lesson.title}
           </h1>
         )}
         {intro ? (
@@ -224,11 +231,17 @@ function PracticeRun({
         ) : (
           <>
             <h1 className="botanical-title">
-              {review ? "Character review" : lesson.title}
+              {review ? (ko ? "글자 복습" : "Character review") : lesson.title}
             </h1>
             <div className="line-info">
               <strong>
-                {review ? "Review" : "Line"} {index + 1} of {lines.length}
+                {ko
+                  ? index + 1 + " / " + lines.length + "줄"
+                  : (review ? "Review" : "Line") +
+                    " " +
+                    (index + 1) +
+                    " of " +
+                    lines.length}
               </strong>
               {timed ? (
                 <strong role="timer">
@@ -266,7 +279,11 @@ function PracticeRun({
                 {current.chars.join("")}
               </span>
               <label className="typing-box">
-                <span className="sr-only">Type line {index + 1} in Korean</span>
+                <span className="sr-only">
+                  {ko
+                    ? index + 1 + "번째 줄을 한글로 입력하세요"
+                    : "Type line " + (index + 1) + " in Korean"}
+                </span>
                 <CharacterDisplay chars={current.chars} line={run.line} />
                 <input
                   key={index}
@@ -291,7 +308,7 @@ function PracticeRun({
                     if (inputRef.current) finishLine(inputRef.current);
                   }}
                 >
-                  Finish line
+                  {ko ? "줄 마치기" : "Finish line"}
                 </button>
               )}
             </div>
@@ -327,31 +344,31 @@ function PracticeRun({
                     inputRef.current?.focus();
                   }}
                 >
-                  Show next key
+                  {ko ? "다음 키 보기" : "Show next key"}
                 </button>
               )}
               <button
                 className="plain-button"
                 onClick={() => inputRef.current?.focus()}
               >
-                Resume typing
+                {ko ? "계속 입력하기" : "Resume typing"}
               </button>
             </div>
             {timed && hintsUsed && (
               <p className="note">Practice only · Keyboard help was opened.</p>
             )}
-            {!timed && !review && !warmup && (
+            {!timed && !review && !warmup && !story && (
               <GuidanceStatus mode={mode} used={hintsUsed || guided} />
             )}
             {index > 0 && (
               <p className="note mt-4 break-all">
-                Previous ·{" "}
+                {ko ? "이전 줄 ·" : "Previous ·"}{" "}
                 <span lang="ko">{lines[index - 1].chars.join("")}</span>
               </p>
             )}
             {lines[index + 1] && (
               <p className="note mt-4 break-all">
-                Up next ·{" "}
+                {ko ? "다음 줄 ·" : "Up next ·"}{" "}
                 <span lang="ko">{lines[index + 1].chars.join("")}</span>
               </p>
             )}
@@ -410,10 +427,26 @@ function PracticePageContent() {
   const id = useSearchParams().get("warmup");
   const task = useSearchParams().get("activity");
   const storyId = useSearchParams().get("story");
+  const ko = useSearchParams().get("lang") === "ko";
   if (storyId !== null) {
     const story = stories.find((item) => item.id === storyId);
     return story ? (
-      <LessonSession key={story.id} lesson={story} story />
+      <KoreanStory.Provider value={ko}>
+        <LessonSession
+          key={story.id}
+          lesson={
+            ko
+              ? {
+                  ...story,
+                  title: messages.ko.titles[story.id],
+                  instructions:
+                    "띄어쓰기와 문장 부호에 맞춰 한 줄씩 입력하세요.",
+                }
+              : story
+          }
+          story
+        />
+      </KoreanStory.Provider>
     ) : (
       <AccountPanel>
         <h1>Story unavailable</h1>

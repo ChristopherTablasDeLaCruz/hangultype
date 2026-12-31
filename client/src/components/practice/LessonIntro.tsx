@@ -1,3 +1,4 @@
+import { useKoreanStory } from "./StoryLanguage";
 import { HintMode, HintSettings, HomeRow } from "./Hints";
 import { Lesson } from "@/types/lesson";
 import { keyName } from "@/utils/korean/keys";
@@ -24,21 +25,27 @@ export function LessonIntro({
   mode = "full",
   change,
 }: LessonIntroProps) {
+  const ko = useKoreanStory();
   const guided = mode === "fade" || mode === "full" || mode === "keys";
   const key = keyName(firstStroke);
   return (
     <section className="paper intro">
       <p className="lesson-label">
-        {lesson.activity === "assessment"
-          ? "Timed assessment"
-          : lesson.activity
-            ? "Targeted review"
-            : warmup
-              ? "Quick warm-up"
-              : story
-                ? "Story"
-                : "Lesson " + lesson.id}{" "}
-        · {totalLines} {totalLines === 1 ? "line" : "lines"}
+        {ko
+          ? "짧은 이야기"
+          : lesson.activity === "assessment"
+            ? "Timed assessment"
+            : lesson.activity
+              ? "Targeted review"
+              : warmup
+                ? "Quick warm-up"
+                : story
+                  ? "Story"
+                  : "Lesson " + lesson.id}{" "}
+        ·{" "}
+        {ko
+          ? totalLines + "줄"
+          : totalLines + (totalLines === 1 ? " line" : " lines")}
       </p>
       <h1 className="botanical-title">{lesson.title}</h1>
       {lesson.activity === "assessment" && (
@@ -69,12 +76,20 @@ export function LessonIntro({
           </div>
         )}
       <p className="setup-cue">
-        Switch to <b>Korean 2-Set</b> before you start.{" "}
+        {ko ? (
+          "두벌식 한글로 전환하세요. "
+        ) : (
+          <>
+            Switch to <b>Korean 2-Set</b> before you start.{" "}
+          </>
+        )}
         {guided && key && (
           <>
-            First, press{" "}
+            {ko ? "첫 글자 · " : "First, press "}
             <span className="whitespace-nowrap">
-              <kbd>{key}</kbd> for <span lang="ko">{firstStroke}</span>.
+              <kbd>{key}</kbd>
+              {ko ? " → " : " for "}
+              <span lang="ko">{firstStroke}</span>.
             </span>
           </>
         )}
@@ -82,18 +97,21 @@ export function LessonIntro({
       {change && <HintSettings mode={mode} change={change} />}
       {mode === "fade" && (
         <p>
-          Start with hands and keys. After one third, only keys appear. In the
-          last third, ask for hints as needed.
+          {ko
+            ? "처음에는 손과 키를, 중간에는 키만 보여 줘요. 마지막에는 필요할 때 힌트를 요청하세요."
+            : "Start with hands and keys. After one third, only keys appear. In the last third, ask for hints as needed."}
         </p>
       )}
       {(mode === "full" || mode === "fade") && <HomeRow />}
       <button className="btn start" autoFocus onClick={onStart}>
-        Let’s type <Icon name="arrow" />
+        {ko ? "시작하기" : "Let’s type"} <Icon name="arrow" />
       </button>
       <p className="note">
-        {warmup
-          ? "Warm-ups don’t change your stats."
-          : "Take your time. You can fix letters with Backspace."}
+        {ko
+          ? "틀리면 Backspace로 지우고 다시 입력하세요."
+          : warmup
+            ? "Warm-ups don’t change your stats."
+            : "Take your time. You can fix letters with Backspace."}
       </p>
     </section>
   );

@@ -1,13 +1,25 @@
 "use client";
 import { messages } from "./messages";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { AccountPanel } from "@/components/AccountPanel";
 import { Icon } from "@/components/Icon";
 import { stories } from "@/utils/typing/stories";
 
 export default function Writing() {
   const [lang, setLang] = useState<"en" | "ko">("en");
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("lang") === "ko")
+      setLang("ko");
+  }, []);
+  function switchLanguage(next: "en" | "ko") {
+    setLang(next);
+    window.history.replaceState(
+      null,
+      "",
+      next === "ko" ? "/write?lang=ko" : "/write",
+    );
+  }
   const t = messages[lang];
   const [free, setFree] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -24,14 +36,14 @@ export default function Writing() {
           <button
             lang="en"
             aria-pressed={lang === "en"}
-            onClick={() => setLang("en")}
+            onClick={() => switchLanguage("en")}
           >
             English
           </button>
           <button
             lang="ko"
             aria-pressed={lang === "ko"}
-            onClick={() => setLang("ko")}
+            onClick={() => switchLanguage("ko")}
           >
             한국어
           </button>
@@ -108,7 +120,10 @@ export default function Writing() {
               <Link
                 className="passage-link"
                 key={item.id}
-                href={{ pathname: "/practice", query: { story: item.id } }}
+                href={{
+                  pathname: "/practice",
+                  query: { story: item.id, lang },
+                }}
               >
                 <span>
                   <strong>{t.titles[item.id] ?? item.title}</strong>

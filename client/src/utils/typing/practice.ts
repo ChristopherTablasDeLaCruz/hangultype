@@ -107,6 +107,7 @@ export function lineGuidance(
       return {
         keys: ["backspace"],
         message: "Press Backspace to remove the extra text.",
+        koreanMessage: "Backspace로 더 입력한 글자를 지우세요.",
       };
     const stop = exact + (restart && carriesInitial ? 2 : 1);
     const goal = target.chars.slice(exact, stop).join("");
@@ -126,7 +127,11 @@ export function lineGuidance(
         expected === " "
           ? "Use Space for the gap."
           : `For ${goal}, use ${keys}.`;
-      return { keys: ["backspace"], message: `${correction} ${hint}` };
+      return {
+        keys: ["backspace"],
+        message: `${correction} ${hint}`,
+        koreanMessage: `Backspace로 틀린 부분을 지우고 ${keys} 순서로 입력하세요.`,
+      };
     }
     const remove =
       suffix.length > 2
@@ -137,6 +142,7 @@ export function lineGuidance(
       : "";
     return {
       keys: ["backspace"],
+      koreanMessage: `Backspace로 ${restart}까지 지운 뒤 ${goal} 글자를 ${keys} 순서로 이어서 입력하세요.`,
       message: `${reason}Backspace ${remove}. Type ${goal} in one go with ${keys}.`,
     };
   }
@@ -168,6 +174,9 @@ export function lineGuidance(
   return {
     ...guidance,
     message: `${action} ${key} for ${vowel}. In ${pair}, ${initial} moves to the next block.`,
+    koreanMessage:
+      (shift && !key.startsWith("Shift") ? "Shift를 놓고 " : "") +
+      `${key} 키로 ${vowel} 입력 · ${initial} 자음이 다음 글자로 넘어가 ${pair} 모양이 돼요.`,
     joinsBlocks: true,
   };
 }

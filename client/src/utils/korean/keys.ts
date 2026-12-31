@@ -55,14 +55,15 @@ const fingers = [
   ["P;/'0-", "right", "pinky", ";"],
 ] as const;
 
-export function fingerCue(stroke: string) {
+export function fingerCue(stroke: string, ko = false) {
   if (stroke === " ")
     return {
       key: "Space",
       left: "thumb",
       right: "thumb",
-      instruction:
-        "Tap Space with either thumb. Keep your fingers on the home row.",
+      instruction: ko
+        ? "엄지로 스페이스바를 누르세요."
+        : "Tap Space with either thumb. Keep your fingers on the home row.",
     };
   if (stroke === "backspace")
     return { key: "Backspace", right: "pinky", left: undefined };
@@ -91,6 +92,24 @@ export function fingerCue(stroke: string) {
   }
   if (shifted)
     instruction = `Hold ${other} Shift with your pinky. ` + instruction;
+  if (ko) {
+    const label = {
+      "index finger": "검지",
+      "middle finger": "중지",
+      "ring finger": "약지",
+      pinky: "새끼손가락",
+    }[finger];
+    const from = key === home ? "" : home + "에서 ";
+    instruction =
+      (shifted ? "반대쪽 새끼손가락으로 Shift를 누른 채 " : "") +
+      (side === "left" ? "왼손" : "오른손") +
+      " " +
+      label +
+      "로 " +
+      from +
+      key +
+      " 키를 누르세요.";
+  }
   return {
     key,
     left: side === "left" ? finger : shifted ? "pinky" : undefined,

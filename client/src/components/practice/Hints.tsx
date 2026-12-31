@@ -1,3 +1,4 @@
+import { useKoreanStory } from "./StoryLanguage";
 export type HintMode = "full" | "keys" | "request" | "off" | "fade";
 export function effectiveHints(
   mode: HintMode,
@@ -14,47 +15,68 @@ export function HintSettings({
   mode: HintMode;
   change: (mode: HintMode) => void;
 }) {
+  const ko = useKoreanStory();
   return (
     <label className="hint-setting">
-      Typing hints
+      {ko ? "타자 힌트" : "Typing hints"}
       <select
         value={mode}
         onChange={(event) => change(event.target.value as HintMode)}
       >
-        <option value="full">Keys & fingers</option>
-        <option value="fade">Fade as I type</option>
-        <option value="keys">Keys only</option>
-        <option value="request">On request</option>
-        <option value="off">Off</option>
+        <option value="full">{ko ? "키와 손가락" : "Keys & fingers"}</option>
+        <option value="fade">{ko ? "점차 줄이기" : "Fade as I type"}</option>
+        <option value="keys">{ko ? "키만 보기" : "Keys only"}</option>
+        <option value="request">{ko ? "요청할 때" : "On request"}</option>
+        <option value="off">{ko ? "끄기" : "Off"}</option>
       </select>
     </label>
   );
 }
 
 export function HomeRow() {
+  const ko = useKoreanStory();
   return (
     <details className="home-row">
-      <summary>Where do my fingers go?</summary>
+      <summary>
+        {ko ? "손가락은 어디에 놓나요?" : "Where do my fingers go?"}
+      </summary>
       <p>
-        Rest your index fingers on the raised marks at F and J. Let the other
-        fingers settle beside them.
+        {ko
+          ? "두 검지를 F와 J의 돌기에 놓고 나머지 손가락을 나란히 올리세요."
+          : "Rest your index fingers on the raised marks at F and J. Let the other fingers settle beside them."}
       </p>
       <div className="hands">
         {["ASDF", "JKL;"].map((keys, i) => (
           <div key={keys}>
-            <strong>{i ? "Right hand" : "Left hand"}</strong>
+            <strong>
+              {ko ? (i ? "오른손" : "왼손") : i ? "Right hand" : "Left hand"}
+            </strong>
             <div>
               {[...keys].map((key) => (
                 <kbd key={key}>{key}</kbd>
               ))}
             </div>
-            <small>{i ? "Index → pinky" : "Pinky → index"}</small>
+            <small>
+              {ko
+                ? i
+                  ? "검지 → 새끼손가락"
+                  : "새끼손가락 → 검지"
+                : i
+                  ? "Index → pinky"
+                  : "Pinky → index"}
+            </small>
           </div>
         ))}
       </div>
       <p>
-        Use a thumb for Space. Try D (<span lang="ko">ㅇ</span>) then K (
-        <span lang="ko">ㅏ</span>) to build <span lang="ko">아</span>.
+        {ko ? (
+          "엄지로 스페이스바를 누르세요. D(ㅇ), K(ㅏ)를 차례로 눌러 아를 입력해 보세요."
+        ) : (
+          <>
+            Use a thumb for Space. Try D (<span lang="ko">ㅇ</span>) then K (
+            <span lang="ko">ㅏ</span>) to build <span lang="ko">아</span>.
+          </>
+        )}
       </p>
     </details>
   );

@@ -59,7 +59,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 - F13 Timed assessments suggest a unit from repeated key errors, otherwise syllables, words (90%) or sentences (95%). Requires 20 attributable strokes covering at least half the run, no help or paste, 10 seconds and plausible speed. Provisional, never skips lessons or grants mastery.
 
-- F10 Writing practice has English and Korean message catalogs, accessible mode labels and a language switch that preserves the draft. Site-wide localization, story player translations and native review remain open.
+- F10 Writing practice has English and Korean message catalogs, accessible mode labels and a language switch that preserves the draft. The selected language follows the story into setup, keyboard and finger hints, error recovery, completion and back to the picker. Shared site navigation, setup help and other activities remain in English. Native review remains open.
 
 ## Remaining milestone checks
 
@@ -67,7 +67,7 @@ This tracker uses the milestone and feature IDs from the product and backend des
 | --- | --- |
 | M3 · Measurement | F06 supports full, keys-only, on-request and off. Opening Keyboard Help counts as guidance. On-request and off display independent status. Optional fading switches from hands to keys to requests in thirds. The attempt stays guided. Assessments lock hints off. Timed assessments and records (F07) are implemented at `/assessments`. Guests can practice without saving. Validate the passage bank and cutoffs with learners. Recent charts filter by lesson and help level. Longer time windows and assessment calibration remain open. |
 | M4 · Personalized practice | Verify the signed-in feedback loop on staging. Measure learning outcomes and hosted service performance under load (B08–B10). Current missed-character review lasts one session. |
-| M5 · Access and engagement | Prioritize guest history and opt-in merge, bilingual UI, rewards, goals, placement and free or story typing (F09–F14) using learner feedback. Finish deployment and load-test work (B10). |
+| M5 · Access and engagement | Validate goals, rewards and placement with learners. Add opt-in account merge and finish bilingual coverage (F09–F10). Finish deployment and hosted load testing (B10). |
 | M6 · Classroom pilot | Confirm partner need and privacy requirements before building roles, assignments, reporting and personalized classroom activities (C01–C04). |
 
 ## Verification for candidate v2-candidate.3

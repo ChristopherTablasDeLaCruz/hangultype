@@ -1,3 +1,4 @@
+import { useKoreanStory } from "./StoryLanguage";
 import { fingerCue, keyName } from "@/utils/korean/keys";
 import { SmartGuidance } from "@/utils/korean/guidance";
 
@@ -52,7 +53,37 @@ function instruction({
   return guidance.message + " (" + key + " next).";
 }
 
+export function koreanCue({
+  guidance,
+  commit,
+  done,
+  invalid,
+  hiddenCue,
+  stroke,
+}: GuidanceProps) {
+  if (commit) return "Enter를 누르거나 줄 마치기를 선택하세요.";
+  if (done) return "한 줄을 완성했어요!";
+  if (invalid || guidance.keys.includes("backspace"))
+    return (
+      (!hiddenCue && guidance.koreanMessage) ||
+      "Backspace로 틀린 부분을 지우세요."
+    );
+  if (hiddenCue || !stroke) return "강조된 부분을 입력하세요.";
+  if (guidance.koreanMessage) return guidance.koreanMessage;
+  const key = keyName(stroke);
+  const release = guidance.releaseShift ? "Shift를 놓고 " : "";
+  return (
+    release +
+    (stroke === " "
+      ? "스페이스바를 누르세요."
+      : key === stroke
+        ? key + " 키를 누르세요."
+        : key + " 키로 " + stroke + " 입력")
+  );
+}
+
 export function GuidanceMessage(props: GuidanceProps) {
+  const ko = useKoreanStory();
   const finger =
     props.fingers &&
     !props.hiddenCue &&
@@ -61,7 +92,7 @@ export function GuidanceMessage(props: GuidanceProps) {
     !props.invalid &&
     !props.done &&
     !props.commit &&
-    fingerCue(props.stroke);
+    fingerCue(props.stroke, ko);
   return (
     <p
       role="status"
@@ -70,7 +101,7 @@ export function GuidanceMessage(props: GuidanceProps) {
       className={props.fingers ? "hint with-hands" : "hint"}
     >
       <span>
-        {cue(props)
+        {(ko ? koreanCue(props) : cue(props))
           ?.split(/([ㄱ-ㅎㅏ-ㅣ가-힣]+)/u)
           .map((part, index) =>
             index % 2 ? (
