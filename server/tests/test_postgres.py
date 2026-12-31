@@ -195,7 +195,8 @@ def verify_staging_review(db):
             "grant execute on function record_activity(uuid,jsonb,boolean) to anon"
         )
         db.execute("revoke insert on activity_attempts from service_role")
-        assert db.execute(report).fetchall() == [
+        # PostgreSQL's default collation varies between local and CI clusters.
+        assert sorted(db.execute(report).fetchall()) == [
             ("Service role missing insert on public.activity_attempts",),
             ("anon can access curriculum staging",),
             ("anon can access public.practice_facts",),
