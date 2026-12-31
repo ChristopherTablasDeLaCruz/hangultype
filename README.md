@@ -43,8 +43,11 @@ Only the result screen animates the monkeys. Finishing a full lesson also trigge
 - **Cloud Sync** - Progress saved to Supabase
 - **Learning path** - Browse lessons by unit, resume the first unfinished activity and adjust key and finger hints during practice. See the [v2 preview and migration guide](curriculum/README.md).
 - **User Profiles** - Track completed lessons and view aggregated stats
-- **Timed assessments** use four fixed passages at `/assessments`. The clock starts with input. Each five required strokes count as one word. Corrections cost time. Eligible records are tracked separately for each passage.
+- **Timed assessments** use four fixed passages at `/assessments`. The clock starts with input. Each five required strokes count as one word. Corrections cost time. Eligible records are tracked separately for each passage. With enough independent keystrokes the result also suggests an optional starting lesson.
 - **Daily review** in My Stats recommends up to three exercises using previously observed keys. Independent, accurate reviews extend the interval. Try the guest example at `/profile/demo` in the local preview. See the [migration order and save flag](curriculum/README.md).
+- **Daily goals** are optional for guests with browser saving enabled and signed-in v2 learners. Each distinct saved lesson counts once per UTC day. Choose a target in Guest progress or My stats. The preference stays in that browser.
+- **My garden** shows plants earned from saved lessons and best key levels in My stats. The guest preview shows sample plants under Guest progress → Explore sample stats.
+- **Writing practice** at `/write` includes three Korean stories and a free typing pad. Switch between English and 한국어 in the picker. Story scores and drafts stay out of saved progress. Leaving the page can clear your draft.
 - **Personal review** - After a lesson, practice up to six of your most missed Hangul characters twice. Review runs stay in memory and do not change cloud stats.
 
 ### How practice is scored

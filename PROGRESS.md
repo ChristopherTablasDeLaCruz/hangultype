@@ -1,6 +1,6 @@
 # HangulType delivery progress
 
-**M1 is in validation. M2, M3 and the M4 daily review loop are implemented locally.** The 150-lesson candidate is available in the local guest preview. M2 saves are implemented behind a flag. The public catalog and default save path remain unchanged.
+**M1 is in validation. M2, M3 and the M4 daily review loop are implemented locally. M5 is in progress.** The 150-lesson candidate is available in the local guest preview. M2 saves are implemented behind a flag. The public catalog and default save path remain unchanged.
 
 This tracker uses the milestone and feature IDs from the product and backend design draft. A feature that works locally can still have release checks open.
 
@@ -72,8 +72,10 @@ This tracker uses the milestone and feature IDs from the product and backend des
 
 ## Verification for candidate v2-candidate.3
 
-- The exhaustive client run passed 314 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. In the sample dashboard, selecting ㄲ displayed 32 of 40 correct, switching to Speed showed WPM, and its practice link opened 2.3.1 with focus on the input. The guest preview marked a 9.2-second passage practice only and opened the recommended ㅓ exercise with a J hint on request. These checks used simulated text input. Native IME testing is still open.
-- The local backend run passed 81 tests with 91.51% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Replaying a due drill and fixed assessment twice through the API produced two activity receipts, one schedule change and one record without adding lesson completions. Hosted Supabase policies still need verification.
+- M5 browser checks confirmed guest saving starts off, the sample dashboard displays earned plants and a free typing draft survives language and mode changes. The Korean picker fit a 360-pixel viewport. With simulated text input, 새잎 advanced through both lines, showed Korean finger guidance, focused the result heading and returned to the Korean picker. Guest saving and reset were tested with simulated storage to avoid changing the learner’s preferences.
+
+- The exhaustive client run passed 325 tests. It simulated 348 lines and 16,884 expected strokes with 65 alternative inputs per position. Browser checks covered lessons 2.3.1, 2.4.1, 2.5.1 and 4.2.6. In the sample dashboard, selecting ㄲ displayed 32 of 40 correct, switching to Speed showed WPM, and its practice link opened 2.3.1 with focus on the input. The guest preview marked a 9.2-second passage practice only and opened the recommended ㅓ exercise with a J hint on request. These checks used simulated text input. Native IME testing is still open.
+- The local backend run passed 82 tests with 91.70% coverage on a fresh PostgreSQL cluster. It exercised staging replay, concurrent submissions, conflict handling, owner separation and rollback. A FastAPI test with simulated Supabase transport lost the response after SQL commit, retried and confirmed exactly one row. Replaying a due drill and fixed assessment twice through the API produced two activity receipts, one schedule change and one record without adding lesson completions. Hosted Supabase policies still need verification.
 - The client build, TypeScript, ESLint, curriculum manifest, Ruff and mypy checks passed. [Reproduction and rollout instructions](curriculum/README.md) include the optional exhaustive run.
 
 ## B08 · Local dashboard timings
@@ -94,5 +96,5 @@ Rolling totals avoid recounting each window on every stroke update. A test compa
 - F03 Lessons opens the recommended stage and unit. Stage buttons filter the course, expandable units show completion, and a separate practice area holds warm-ups, assessments and review. Narrow layouts include a jump link.
 - F08 Assessment links keep passage names and lengths together. My Stats links focus their destinations after data loads. Review dates and actions reflow on narrow screens.
 - F02 Added a skip link, visible mobile navigation labels, stronger input focus and forced-color support. Verified stage selection and skip navigation by keyboard, review focus after loading, and guest layouts on wide and narrow screens. All 314 client tests, production build, lint and types passed. Screen-reader, native device and authenticated checks remain open.
-- F08 Moved the guest preview of sample stats beside progress and sign-in. More practice now contains only activities.
+- F08 Moved Explore sample stats to Guest progress, available via Save on this browser or My guest progress on Lessons. More practice now contains only activities.
 - B07 The dashboard reports the last saved review’s target evidence, assistance, schedule outcome and next UTC due date. Same-day retries and ambiguous input leave the interval unchanged.
